@@ -1,216 +1,393 @@
-# Contributing to JobScouter
+# Contribuindo com o JobScouter
 
-Obrigado por contribuir com o JobScouter.
+Obrigado por considerar contribuir com o JobScouter. Este é um projeto open source para buscar vagas em tecnologia, reduzir ruído e transformar volume em decisão — e ele fica melhor com gente de fora.
 
-Este guia cobre o setup de desenvolvimento, padroes de commit e fluxo de pull request.
+Você não precisa ser especialista para começar. O projeto foi pensado para ser inicializado e usado com a ajuda de um assistente de código (Claude Code, Cursor, Copilot, Codex, Qwen etc.), então use o agente como companheiro: ele ajuda a entender o código, rodar comandos e escrever testes. Você traz o contexto, a curiosidade e a decisão.
 
-## Codigo de Conduta
+## Para quem é
 
-Seja respeitoso, objetivo e colaborativo em issues, PRs e revisoes.
+- Desenvolvedores, designers, pessoas de produto, dados, QA, suporte e áreas adjacentes de tecnologia.
+- Pessoas que estão aprendendo e querem contribuir em um projeto real com escopo pequeno.
+- Pessoas que usam assistentes de código no dia a dia e querem um projeto para praticar.
+- Pessoas que só querem usar o JobScouter para procurar vagas e, no caminho, reportar um bug ou sugerir uma melhoria.
 
-## Requisitos
+## Formas de contribuir
+
+| Forma | Como começar |
+|---|---|
+| Reportar um bug | Abra uma issue com o template **Bug report**. |
+| Sugerir uma melhoria | Abra uma issue com o template **Feature request**. |
+| Propor uma nova fonte de vagas | Abra uma issue com o template **Nova fonte de vagas**. |
+| Implementar uma issue | Procure [`good first issue`](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) ou [`help wanted`](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). |
+| Melhorar documentação | Corrija um erro, melhore um guia ou escreva um exemplo. |
+| Adicionar testes | Escolha um comportamento sem cobertura e escreva o teste. |
+| Revisar PRs | Comente construtivamente em PRs abertos. |
+| Divulgar | Compartilhe o projeto com quem procura vagas ou quer contribuir. |
+
+Código não é o único caminho. Issues bem descritas, prints, traduções e feedback de uso valem muito.
+
+## Código de conduta
+
+Ao participar, você concorda com o [Código de Conduta](./CODE_OF_CONDUCT.md). Seja respeitoso, objetivo e colaborativo em issues, PRs, revisões e discussões.
+
+Para relatos de conduta, use o canal privado descrito no próprio código de conduta.
+
+## Antes de começar
+
+1. Leia o [README](./README.md) e este guia.
+2. Procure issues existentes antes de abrir uma nova.
+3. Para mudanças pequenas (bug, teste, documentação), pode ir direto para o PR.
+4. Para mudanças grandes (nova fonte, refatoração, mudança de contrato da API), abra uma issue de proposta antes. Isso evita trabalho duplicado e alinha o escopo.
+5. Se for pegar uma issue, comente nela dizendo que está trabalhando. Se não puder continuar, avise para liberar para outra pessoa.
+
+## Setup de desenvolvimento
+
+### Requisitos
 
 - Python 3.11+
 - Node.js LTS
 - Docker com Docker Compose
 - Git
 
-## Setup de Desenvolvimento
+### Opção 1 — Docker Compose (recomendado)
 
-1. Clone o repositorio e entre na pasta do projeto.
-2. Crie o arquivo de ambiente.
+Sobe db + backend + frontend + NGINX em uma única entrada.
 
 ```bash
 cp .env.example .env
-```
-
-3. Suba a stack completa com Docker Compose (db + backend + frontend + nginx).
-
-```bash
+# Edite .env: POSTGRES_PASSWORD é obrigatória no compose.
+# GEMINI_API_KEY é opcional; sem ela, a análise por IA fica desativada.
 docker compose up -d --build
 ```
 
-4. Valide os endpoints principais.
+Serviços:
+
+- Dashboard: `http://localhost/`
+- API via proxy: `http://localhost/api/v1`
+- Swagger: `http://localhost/docs`
+
+Valide:
 
 ```bash
 curl -i http://localhost/
 curl -i http://localhost/api/v1/jobs
 ```
 
-Para manter `/docs` e `/openapi.json` acessiveis apenas fora de producao, use `APP_ENV=development` em ambientes de contribuicao e `APP_ENV=production` em deploy de producao.
-
-Alternativas em modo local (sem stack completa):
-
-```bash
-make run-dev
-make run-back
-make run-front
-```
-
-Encerrar stack de containers:
+Encerre com:
 
 ```bash
 docker compose down
 ```
 
-## Protecao da Branch Main
+### Opção 2 — local, sem a stack completa
 
-A branch `main` e protegida via **GitHub Rulesets** (`Settings > Rules > Rulesets`).
+Backend:
 
-### Configuracao recomendada do Ruleset
+```bash
+make install   # cria .venv e instala dependências
+# Na primeira execução, o bootstrap pode criar .env e parar para revisão.
+# Edite POSTGRES_PASSWORD e, se quiser IA, GEMINI_API_KEY; rode de novo.
+make prepare   # sobe o db via compose e aplica migrações
+make run-back  # inicia a API em http://localhost:8000
+```
 
-**Ruleset Name:** `main`
-**Enforcement status:** `Active`
-**Bypass list:** vazia (nenhuma role/agente com bypass)
+Frontend, em outro terminal:
 
-**Target branches:** adicionar `main` via `Add target > Include by pattern`.
+```bash
+make install-front
+make run-front  # Next.js em http://localhost:3000
+```
 
-**Regras a ativar:**
+Ou os dois de uma vez:
 
-| Regra | Ativar? | Motivo |
-|---|---|---|
-| Restrict deletions | Sim (padrao) | Impede remocao acidental da branch |
-| Restrict updates | **Sim** | Bloqueia push direto na `main` |
-| Require linear history | Opcional | Historico mais limpo, sem merge commits |
-| Require a pull request before merging | **Sim** | Toda mudanca passa por revisao |
-| Require status checks to pass | **Sim** | CI deve estar verde antes do merge |
-| Block force pushes | Sim (padrao) | Impede reescrita de historico |
-| Automatically request Copilot code review | Opcional | Revisao automatica por IA |
+```bash
+make run-dev
+```
 
-### Status checks obrigatorios
+### Setup assistido por agente
 
-Ao ativar **Require status checks to pass**, adicione os dois jobs do workflow `.github/workflows/tests.yml`:
+Se você usa um assistente de código, cole um prompt como este:
 
-- `Backend (pytest)`
-- `Frontend (npm test)`
+```text
+Você está no repositório JobScouter (Python/FastAPI + Next.js).
 
-Marque tambem **Require branches to be up to date** para garantir que nenhum PR seja mergeado desatualizado em relacao a `main`.
+Leia README.md, CONTRIBUTING.md e AGENTS.md antes de agir.
+Não commite .env nem a pasta docs/.
 
-### Resultado esperado
+Meu objetivo é: <descreva a contribuição em uma frase>.
 
-Com essas regras ativas, qualquer colaborador precisara:
+Antes de editar:
+1. confirme que a main está atualizada;
+2. encontre os arquivos e testes relacionados;
+3. proponha um plano curto.
 
-1. criar uma branch a partir de `main`;
-2. abrir um PR usando o template;
-3. aguardar o CI passar (backend + frontend);
-4. receber ao menos uma aprovacao (se configurado);
-5. somente entao conseguir fazer merge.
+Depois:
+4. implemente a menor mudança que resolve o problema;
+5. adicione ou ajuste testes;
+6. rode make lint-check e make test; se mexer no frontend, rode make lint-front;
+7. mostre o diff e um resumo do que foi validado.
 
-Push direto na `main` sera rejeitado.
+Se algo estiver ambíguo, pergunte antes de implementar.
+```
 
----
+O `AGENTS.md` tem o mapa técnico, comandos e convenções que o agente deve seguir.
 
-## Fluxo de Trabalho
+## Mapa do projeto
 
-1. Crie uma branch a partir de `main`.
-2. Implemente uma mudanca por PR, com escopo pequeno e claro.
-3. Execute validacoes locais.
-4. Abra o PR usando o template.
+Fluxo de dados:
 
-Sugestao de nome de branch:
+```text
+Scrapers → Ingestão idempotente → Filtros estáticos → Análise por IA → API FastAPI → Dashboard Next.js
+```
+
+Estrutura principal:
+
+```text
+src/jobscouter/
+├── api/            # App FastAPI, dependências e rotas
+│   ├── main.py
+│   └── routes/     # jobs, config, control
+├── core/           # Configuração e logging
+├── db/             # Modelos SQLModel e sessões
+├── scrapers/       # BaseScraper, RemoteOK, Remotar
+├── services/       # Ingestão, filtros, análise IA, enriquecimento
+├── schemas/        # Schemas Pydantic
+├── main.py         # CLI de ingestão (jobscouter-ingest)
+└── analyze_main.py # CLI de análise (jobscouter-analyze)
+
+web/src/
+├── app/            # Páginas Next.js (App Router)
+├── components/     # Componentes do dashboard
+└── lib/api.ts      # Cliente da API
+
+alembic/            # Migrações do banco
+tests/              # Testes do backend (pytest)
+```
+
+Onde mexer:
+
+- Contrato da API: `src/jobscouter/api/routes/` e `src/jobscouter/schemas/`.
+- Regras de filtro: `src/jobscouter/services/filter.py` e `filters.yaml`.
+- Ingestão e deduplicação: `src/jobscouter/services/ingestion.py`.
+- Nova fonte de vagas: `src/jobscouter/scrapers/`.
+- Análise por IA: `src/jobscouter/services/analyzer.py`.
+- Dashboard: `web/src/`.
+- Migrações: `alembic/versions/`.
+
+## Fluxo de contribuição
+
+1. Faça um fork (ou use uma branch no repositório, se tiver permissão).
+2. Atualize a `main` e crie uma branch:
+
+   ```bash
+   git switch main
+   git pull --ff-only
+   git switch -c feat/nome-curto
+   ```
+
+3. Implemente a mudança com o menor escopo possível.
+4. Rode as validações locais.
+5. Faça commits pequenos e com mensagem clara.
+6. Abra o PR usando o template e vincule a issue (`Closes #N`).
+7. Acompanhe o CI e responda aos comentários de revisão.
+8. Após o merge, apague a branch (se ainda existir).
+
+## Padrões de código
+
+### Python
+
+- Python 3.11+, FastAPI, SQLModel (SQLAlchemy 2.0).
+- Linter e formatter: **Ruff**, `line-length = 100`.
+- Testes: **pytest** com **pytest-asyncio** (`asyncio_mode = auto`).
+- Imports são `jobscouter.*` (o `pythonpath` já aponta para `src`).
+- Prefira mudanças pequenas e nomes explícitos.
+- Não altere comportamento não relacionado no mesmo PR.
+
+### Frontend
+
+- Next.js 15 (App Router), React 19, TypeScript strict, Tailwind CSS 4.
+- Componentes no estilo shadcn + `lucide-react`.
+- ESLint com `eslint-config-next`.
+- Testes de frontend ainda não estão configurados; há uma issue de `help wanted` para isso. Se você for adicionar testes, combine antes para não duplicar setup.
+
+### Comandos de qualidade
+
+```bash
+make lint        # Ruff com --fix e format (backend)
+make lint-check  # Ruff sem alterar arquivos (ideal para CI)
+make test        # pytest (backend)
+make lint-front  # ESLint (frontend)
+make test-front  # placeholder atual do frontend
+make check       # lint-check + test + lint-front + test-front
+```
+
+Para rodar um teste específico:
+
+```bash
+make test ARGS='tests/unit/test_jobs_route.py::test_list_jobs_returns_paginated_response'
+```
+
+Se o `make` reclamar que o ambiente virtual não existe, rode `make install` primeiro.
+
+### Commits
+
+O projeto adota [Conventional Commits](https://www.conventionalcommits.org/):
+
+```text
+type(scope): descrição curta
+```
+
+Tipos comuns:
+
+| Tipo | Uso |
+|---|---|
+| `feat` | Nova funcionalidade |
+| `fix` | Correção de bug |
+| `docs` | Documentação |
+| `refactor` | Refatoração sem mudança de comportamento |
+| `test` | Testes |
+| `chore` | Manutenção, tooling, dependências |
+| `ci` | CI/CD |
+
+Exemplos:
+
+```text
+feat(api): adiciona filtro por fonte
+fix(scraper): corrige fallback da busca na Remotar
+docs(readme): reorganiza quick start
+test(filter): cobre keywords com acento
+```
+
+Prefira mensagens em português, curtas e no imperativo. Um commit por mudança lógica.
+
+### Branches
 
 ```text
 feat/nome-curto-da-mudanca
 fix/descricao-curta-do-bug
 docs/ajuste-documentacao
+test/cobertura-do-filtro
 ```
 
-## Padrao de Commits
+## Adicionando uma nova fonte de vagas
 
-Este projeto adota Conventional Commits.
+Novas fontes são uma das contribuições mais valiosas. O contrato é pequeno:
 
-Formato:
+1. Abra uma issue com o template **Nova fonte de vagas** para alinhar antes.
+2. Crie `src/jobscouter/scrapers/<fonte>.py` herdando de `BaseScraper`.
+3. Implemente `fetch_jobs(...)` e normalize cada vaga para `JobPayload`.
+4. Registre a fonte nos dois lugares:
+   - `src/jobscouter/main.py` (CLI: dicionário `scrapers`, `--source` e `source_labels`);
+   - `src/jobscouter/api/routes/control.py` (API: dicionário `scrapers` e tipo `Literal` do parâmetro `source`).
+5. Se a fonte tiver URL configurável, adicione a variável em `src/jobscouter/core/config.py` e `.env.example`.
+6. Escreva testes com `httpx.MockTransport` (veja `tests/unit/test_remotar_scraper.py`).
+7. Atualize o README com a nova fonte.
 
-```text
-type(scope): descricao curta
+Esqueleto mínimo:
+
+```python
+from __future__ import annotations
+
+from datetime import datetime
+
+from jobscouter.schemas.job import JobPayload
+from jobscouter.scrapers.base import BaseScraper
+
+
+class MinhaFonteScraper(BaseScraper):
+    source_name = "minha-fonte"
+
+    async def fetch_jobs(
+        self,
+        limit: int | None = None,
+        max_pages: int | None = None,
+        keyword: str | None = None,
+        checkpoint_date: datetime | None = None,
+    ) -> list[JobPayload]:
+        _ = max_pages
+        payload = await self._get_json("https://api.exemplo.com/jobs")
+
+        jobs: list[JobPayload] = []
+        for entry in payload:
+            if limit is not None and len(jobs) >= limit:
+                break
+
+            jobs.append(
+                JobPayload(
+                    external_id=str(entry["id"]),
+                    title=entry["title"],
+                    company=entry["company"],
+                    url=entry["url"],
+                    source=self.source_name,
+                    description_raw=entry.get("description", ""),
+                    location=entry.get("location"),
+                    salary=entry.get("salary"),
+                    search_keyword=keyword,
+                )
+            )
+
+        return jobs
 ```
 
-Tipos comuns:
+Se a fonte tiver data de publicação, mapeie para `created_at`; caso contrário, o default é o horário da coleta.
 
-- `feat`: nova funcionalidade
-- `fix`: correcao de bug
-- `docs`: alteracao de documentacao
-- `refactor`: refatoracao sem alterar comportamento
-- `test`: adicao/ajuste de testes
-- `chore`: tarefas de manutencao
+Checklist de aceite para uma nova fonte:
 
-Exemplos:
+- [ ] A fonte foi registrada na CLI e na API.
+- [ ] Campos obrigatórios (`title`, `company`, `url`, `source`) são validados.
+- [ ] Vagas sem dados mínimos são ignoradas com log, sem quebrar o ciclo.
+- [ ] Há teste cobrindo resposta normal, resposta vazia e erro HTTP.
+- [ ] A variável de ambiente (se houver) está documentada.
+- [ ] O README lista a nova fonte.
 
-```text
-feat(api): adiciona filtro por score minimo
-fix(scraper): corrige fallback da busca na Remotar
-docs(readme): reorganiza quick start
-```
+## Pull requests
 
-## Checklist Local Antes do PR
+Use o template em `.github/pull_request_template.md`. Um bom PR tem:
 
-Execute na raiz:
+- contexto do problema e link da issue;
+- o que mudou e por quê;
+- como validar (comandos e passos);
+- evidências visuais quando mexer no dashboard;
+- riscos, impactos e breaking changes;
+- checklist de testes e documentação.
+
+Boas práticas:
+
+- Mantenha o PR pequeno e com um objetivo.
+- Draft PR é bem-vindo para feedback inicial.
+- Não faça force push em uma branch com revisão em andamento sem avisar.
+- Se o CI falhar, corrija antes de pedir revisão.
+- Se não souber como resolver um comentário, pergunte.
+
+O CI roda:
+
+- `Backend (pytest)` — testes do backend;
+- `Frontend (npm test)` — placeholder atual do frontend;
+- lint de backend e frontend (Ruff + ESLint).
+
+A `main` exige PR, 1 aprovação para contribuidores externos e os checks acima. Mantenedores com role admin têm bypass apenas para merge de PR, nunca para push direto.
+
+## Segurança de segredos
+
+- Nunca commite `.env`.
+- Em `.env.example`, use apenas placeholders (`CHANGE_ME_*`).
+- Evite defaults sensíveis no `docker-compose.yml`.
+- Ao colar logs em issues/PRs, remova DSNs, chaves, tokens e headers de autorização.
+- Se um segredo for exposto, avise os mantenedores imediatamente para rotação. Veja [SECURITY.md](./SECURITY.md).
+
+Checklist rápido antes do PR:
 
 ```bash
-make lint
-make test
-make lint-front
-make test-front
-docker compose config
-```
-
-Smoke test recomendado quando houver mudancas de deploy/infra:
-
-```bash
-docker compose up -d --build
-curl -i http://localhost/
-curl -i http://localhost/api/v1/jobs
-docker compose down
-```
-
-Observacao: atualmente `make test-front` executa um placeholder no frontend.
-
-## Seguranca de Segredos
-
-Para evitar alertas de secret scanning (GitGuardian/GitHub Advanced Security), siga estas regras:
-
-- Nunca commitar `.env`.
-- Em `.env.example`, use apenas placeholders (`CHANGE_ME_*`) para chaves e senhas.
-- Evite defaults sensiveis em `docker-compose.yml` (ex.: senha padrao hardcoded).
-- Prefira variaveis obrigatorias no compose para credenciais criticas.
-
-Checklist rapido de seguranca antes de abrir PR:
-
-```bash
-docker compose config
 git diff -- .env .env.example docker-compose.yml
+docker compose config
 ```
 
 Se aparecer qualquer valor real de credencial no diff, remova antes do push.
 
-## Pull Requests
+## Dúvidas e ideias
 
-Use o template em `.github/pull_request_template.md` e inclua:
+- Use [GitHub Discussions](https://github.com/mhenrique94/jobscouter/discussions) para perguntas, ideias e “como eu faço X?”.
+- Para bugs e propostas, use as issues com o template adequado.
+- Para segurança, use o canal privado descrito em [SECURITY.md](./SECURITY.md).
 
-- contexto do problema
-- o que foi alterado
-- como validar
-- riscos e impactos
-
-Checklist esperado no PR:
-
-- escopo objetivo
-- sem segredos em codigo ou logs
-- documentacao atualizada quando necessario
-
-## Report de Bugs e Ideias
-
-Abra uma issue com o template apropriado:
-
-- Bug: `.github/ISSUE_TEMPLATE/bug_report.md`
-- Feature: `.github/ISSUE_TEMPLATE/feature_request.md`
-
-Inclua passos claros de reproducao, comportamento esperado e contexto de ambiente.
-
-## Areas para Contribuir
-
-- novas fontes de vagas (scrapers)
-- melhorias de score/explicabilidade da IA
-- testes frontend
-- observabilidade e confiabilidade operacional
-- UX do dashboard
+Obrigado por contribuir. Cada issue bem descrita, teste ou correção de documentação ajuda o projeto a crescer.
