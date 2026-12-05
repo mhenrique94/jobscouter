@@ -365,7 +365,14 @@ O CI roda:
 - `Frontend (npm test)` — placeholder atual do frontend;
 - lint de backend e frontend (Ruff + ESLint).
 
-A `main` exige PR, 1 aprovação para contribuidores externos e os checks acima. Mantenedores com role admin têm bypass apenas para merge de PR, nunca para push direto.
+A `main` exige PR, 1 aprovação para contribuidores externos e os checks acima. Além disso:
+
+- aprovações são descartadas quando novos commits são enviados;
+- o último push precisa ser aprovado por outra pessoa;
+- a branch precisa estar atualizada com a `main` antes do merge;
+- todas as conversas de revisão precisam ser resolvidas.
+
+Mantenedores com role admin têm bypass apenas para merge de PR, nunca para push direto.
 
 ## Segurança de segredos
 
