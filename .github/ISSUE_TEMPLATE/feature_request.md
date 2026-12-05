@@ -1,5 +1,5 @@
 ---
-name: Feature request / Sugestão de melhoria
+name: Sugestão de melhoria / Feature request
 about: Sugira uma melhoria para o JobScouter / Suggest an improvement to JobScouter
 title: "[FEATURE] "
 labels: [enhancement]

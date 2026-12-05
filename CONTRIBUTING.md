@@ -15,7 +15,7 @@ Você não precisa ser especialista para começar. O projeto foi pensado para se
 
 Issues, PRs e comentários podem ser escritos em **português (pt-BR)** ou **inglês (en-US)**. Respondemos no idioma em que a pessoa escreveu.
 
-Os templates de issue são bilíngues: preencha no idioma que preferir. / Issue templates are bilingual: fill them in in the language you prefer.
+Os templates de issue são bilíngues: preencha no idioma que preferir. / Issue templates are bilingual: fill them in using the language you prefer.
 
 ## Formas de contribuir
 

@@ -52,12 +52,12 @@ jobs:
 
             const body = [
               marker,
-              `👋 @${assignee.login}, thanks for taking this issue! / Obrigado por assumir esta issue!`,
+              `👋 @${assignee.login}, obrigado por assumir esta issue! / Thanks for taking this issue!`,
               '',
               '<details>',
               '<summary>🇧🇷 Português</summary>',
               '',
-              '**Reserva:** 7 dias corridos, uma pessoa por issue. Nesse prazo, abra um **draft PR** ou comente um progresso concreto. Sem sinal em 7 dias, um mantenedor remove a atribuição e a issue fica livre para outra pessoa. Se não puder continuar, avise aqui para liberarmos.',
+              '**Reserva:** 7 dias corridos, uma pessoa por issue. Nesse prazo, abra um **draft PR** ou comente um progresso concreto. Sem draft PR nem progresso em 7 dias, um mantenedor remove a atribuição e a issue fica livre para outra pessoa. Se não puder continuar, avise aqui para liberarmos.',
               '',
               '**Checklist:**',
               `- [ ] Ler o [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/CONTRIBUTING.md#assumindo-uma-issue)`,
@@ -80,9 +80,11 @@ jobs:
               '- [ ] Run `make lint-check` and `make test` (and `make lint-front` if you touched the frontend)',
               `- [ ] Open a PR with the template and \`Closes #${issue.number}\``,
               '',
+              'The full guide is in Portuguese; ask here if you need help in English.',
+              '',
               '</details>',
               '',
-              'Dúvidas? / Questions? Comente aqui. / Comment here.',
+              'Dúvidas? Comente aqui. / Questions? Comment here.',
             ].join('\n')
 
             await github.rest.issues.createComment({

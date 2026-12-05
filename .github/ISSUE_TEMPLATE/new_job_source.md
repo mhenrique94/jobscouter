@@ -57,7 +57,7 @@ Como os campos acima viram `JobPayload`? Se algum campo não existir, o que usar
 - [ ] Scraper registrado na CLI e na API. / Scraper registered in the CLI and API.
 - [ ] Vagas sem campos mínimos são ignoradas com log, sem quebrar o ciclo. / Jobs missing minimum fields are skipped with a log, without breaking the cycle.
 - [ ] Testes com `httpx.MockTransport` cobrindo resposta normal, vazia e erro HTTP. / Tests with `httpx.MockTransport` covering normal, empty, and HTTP error responses.
-- [ ] Variáveis de ambiente (se houver) documentadas em `.env.example`. / Environment variables (if any) documented in `.env.example`.
+- [ ] Variáveis de ambiente documentadas em `.env.example`. / Environment variables documented in `.env.example`.
 - [ ] README atualizado com a nova fonte. / README updated with the new source.
 
 ## Contexto adicional / Additional context

@@ -1,5 +1,5 @@
 ---
-name: Bug report / Relato de bug
+name: Relato de bug / Bug report
 about: Reporte um problema para ajudar a melhorar o JobScouter / Report a problem to help improve JobScouter
 title: "[BUG] "
 labels: [bug]
@@ -38,7 +38,7 @@ Logs relevantes, screenshots, payloads ou vídeos. **Remova credenciais e dados 
 ## Ambiente / Environment
 
 - Como está rodando / How it is running: Docker Compose / local / só backend / só frontend (backend only / frontend only)
-- OS / Sistema:
+- Sistema / OS:
 - Python:
 - Node:
 - Docker:
