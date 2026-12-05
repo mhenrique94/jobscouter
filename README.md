@@ -5,6 +5,10 @@
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=next.js)](https://nextjs.org/)
 [![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](./.github/workflows/tests.yml)
 [![License MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
+[![Good First Issues](https://img.shields.io/github/issues/mhenrique94/jobscouter/good%20first%20issue?label=good%20first%20issues)](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+[![Code of Conduct](https://img.shields.io/badge/Code%20of%20Conduct-Contributor%20Covenant%202.1-4baaaa.svg)](./CODE_OF_CONDUCT.md)
+[![Security Policy](https://img.shields.io/badge/Security-Policy-blue.svg)](./SECURITY.md)
 
 
 ## Visao Geral
@@ -17,6 +21,16 @@ Em vez de apenas baixar anuncios, o sistema:
 - aplica filtros de negocio para remover ruido cedo;
 - enriquece o resultado com analise de compatibilidade por IA;
 - disponibiliza dados estruturados via API e dashboard web.
+
+> Status: projeto em evolucao (pre-1.0). A API e o schema podem mudar; feedback e bem-vindo.
+
+## Para quem e
+
+O JobScouter e para quem procura vagas em tecnologia e quer menos ruido na triagem: desenvolvedores, designers, pessoas de produto, dados, QA, suporte e areas adjacentes. Nao e limitado a esses perfis.
+
+O projeto tambem foi pensado para quem usa um assistente de codigo no dia a dia. Com um agente, da para clonar, configurar e rodar o projeto sem ser especialista em infraestrutura. O mesmo agente ajuda a entender o codigo, rodar testes e preparar uma contribuicao.
+
+Se voce so quer usar, comeca pelo Quick Start. Se quer contribuir, veja [CONTRIBUTING.md](./CONTRIBUTING.md) e as [good first issues](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 ## Arquitetura do Ecossistema
 
@@ -90,6 +104,20 @@ Operacoes uteis no modo containerizado:
 docker compose logs -f
 docker compose down
 ```
+
+### Com um assistente de codigo
+
+Se voce usa Claude Code, Cursor, Copilot, Codex, Qwen ou similar, pode delegar o setup e a navegacao inicial. Um bom prompt:
+
+```text
+Leia README.md, CONTRIBUTING.md e AGENTS.md.
+Me ajude a rodar o JobScouter localmente.
+Antes de executar, confirme as variaveis do .env, especialmente POSTGRES_PASSWORD.
+Nao commite .env nem a pasta docs/.
+No final, valide http://localhost/ e http://localhost/api/v1/jobs e me diga o que falhou.
+```
+
+O `AGENTS.md` tem o mapa tecnico e as convencoes que o agente deve seguir. O [CONTRIBUTING.md](./CONTRIBUTING.md) tem o fluxo completo para contribuir.
 
 ## Configuracao de Ambiente
 
@@ -216,13 +244,15 @@ Detalhes de desenvolvimento do dashboard Next.js (variaveis, scripts e comportam
 ## Qualidade
 
 ```bash
-make lint
-make test
-make lint-front
-make test-front
+make lint        # Ruff com --fix e format (backend)
+make lint-check  # Ruff sem alterar arquivos (CI)
+make test        # pytest (backend)
+make lint-front  # ESLint (frontend)
+make test-front  # placeholder atual do frontend
+make check       # lint-check + test + lint-front + test-front
 ```
 
-Obs.: no estado atual, `make test-front` roda um placeholder definido em `web/package.json`.
+Obs.: no estado atual, `make test-front` roda um placeholder definido em `web/package.json`. Testes de frontend estao nas issues de `help wanted`.
 
 ## Roadmap e Extensibilidade
 
@@ -233,12 +263,19 @@ Obs.: no estado atual, `make test-front` roda um placeholder definido em `web/pa
 
 ## Contribuicao
 
-Fluxo de colaboracao e padroes de commit estao em [CONTRIBUTING.md](./CONTRIBUTING.md).
+O JobScouter e aberto a contribuicoes de codigo, documentacao, design, produto e testes. Voce nao precisa ser especialista para comecar.
+
+- Comece pelas [good first issues](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+- Leia o [CONTRIBUTING.md](./CONTRIBUTING.md) para setup, padroes e fluxo de PR.
+- Siga o [Codigo de Conduta](./CODE_OF_CONDUCT.md).
+- Para vulnerabilidades, siga o [SECURITY.md](./SECURITY.md) e nao abra issue publica.
+- Duvidas, ideias e "como eu faco X?": [GitHub Discussions](https://github.com/mhenrique94/jobscouter/discussions).
 
 Ao abrir contribuicoes, use os templates:
 
 - Issue de bug: [Bug Report](./.github/ISSUE_TEMPLATE/bug_report.md)
 - Issue de feature: [Feature Request](./.github/ISSUE_TEMPLATE/feature_request.md)
+- Nova fonte de vagas: [Nova fonte](./.github/ISSUE_TEMPLATE/new_job_source.md)
 - Pull request: [PR Template](./.github/pull_request_template.md)
 
 ## Licenca

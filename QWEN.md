@@ -1,5 +1,7 @@
 # QWEN.md — JobScouter
 
+> Este documento é um resumo legado. A fonte canônica de instruções para agentes é o [AGENTS.md](./AGENTS.md); prefira-o e mantenha os dois alinhados.
+
 ## Visao Geral
 
 **JobScouter** é um sistema completo de coleta, filtragem e análise de vagas de emprego com IA. O projeto resolve o problema de buscar vagas em múltiplas fontes, reduzir ruído de dados e transformar volume em decisão.
