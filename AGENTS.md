@@ -169,7 +169,10 @@ docs/ajuste-documentacao
 `main` protegida via GitHub Rulesets:
 - Push direto bloqueado; toda mudança entra por PR.
 - 1 aprovação obrigatória para contribuidores externos.
+- Aprovações são descartadas a cada push; o último push precisa de aprovação.
 - Checks obrigatórios: `Backend (pytest)` e `Frontend (npm test)`.
+- A branch precisa estar atualizada com a `main` antes do merge.
+- Threads de revisão precisam ser resolvidas.
 - Mantenedores com role admin têm bypass apenas para merge de PR (nunca para push direto).
 - Force push e deleção da `main` bloqueados.
 
