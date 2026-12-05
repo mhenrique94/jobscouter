@@ -48,6 +48,23 @@ A lista de vagas usa paginação de backend (`GET /jobs?page=&size=`) e sincroni
 }
 ```
 
+## Streaming de atividade (SSE)
+
+O endpoint `GET /api/v1/control/stream` abre uma conexão Server-Sent Events com a atividade da API. Ele é desabilitado quando `APP_ENV` é `production` ou `prod` (responde 403) e permanece disponível nos demais ambientes (default `development`).
+
+Eventos emitidos:
+
+- `log`: novas linhas do log da aplicação, com redaction de segredos.
+- `tasks`: snapshot do estado das tasks em background (`ingest`, `analyze`, `cleanup`).
+
+```bash
+curl -N http://localhost/api/v1/control/stream
+```
+
+O painel `ActivityPanel` consome o stream; o hook `useTaskStream` mantém no máximo 500 linhas em memória.
+
+A resposta usa os headers `Cache-Control: no-cache, no-transform` e `X-Accel-Buffering: no` para evitar buffering em proxies.
+
 ## Scripts úteis
 
 ```bash
