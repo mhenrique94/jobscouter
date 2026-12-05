@@ -97,6 +97,43 @@ def test_configure_logging_survives_oserror_on_file_handler(tmp_path: Path) -> N
     )
 
 
+def test_configure_logging_closes_and_removes_existing_handlers(tmp_path: Path) -> None:
+    import logging
+
+    class _TrackingHandler(logging.Handler):
+        def __init__(self) -> None:
+            super().__init__()
+            self.closed = False
+
+        def emit(self, record: logging.LogRecord) -> None:
+            pass
+
+        def close(self) -> None:
+            self.closed = True
+            super().close()
+
+    root = logging.getLogger()
+    original_handlers = list(root.handlers)
+    tracker = _TrackingHandler()
+    root.addHandler(tracker)
+
+    try:
+        with patch("jobscouter.core.logging.LOG_FILE", str(tmp_path / "app.log")):
+            configure_logging("INFO")
+
+        assert tracker.closed is True, (
+            "handler antigo deve ser fechado para liberar file descriptors"
+        )
+        assert tracker not in root.handlers
+        assert len(root.handlers) == 2, "deve restar apenas console e arquivo, sem duplicatas"
+    finally:
+        for handler in list(root.handlers):
+            root.removeHandler(handler)
+            handler.close()
+        for handler in original_handlers:
+            root.addHandler(handler)
+
+
 # ---------------------------------------------------------------------------
 # _redact_line
 # ---------------------------------------------------------------------------
