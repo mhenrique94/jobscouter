@@ -42,7 +42,7 @@ make down        # docker compose down
 make lint        # ruff check --fix + format (src, tests)
 make test        # pytest (use ARGS='caminho' para testes específicos)
 make lint-front  # eslint (frontend)
-make test-front  # delegate ao web/Makefile (placeholder se não existir)
+make test-front  # placeholder atual: testes frontend ainda não configurados
 ```
 
 ### Logs e Acesso a Containers
@@ -84,7 +84,7 @@ jobscouter-analyze --limit 20
 - `alembic/` — Migrações do banco
 - `tests/` — Testes do backend (pytest)
 - `filters.yaml` — Configuração de filtros (keywords include/exclude)
-- `docs/` — Documentação adicional
+- `docs/` — Artefatos locais de planejamento (não versionados; não commitar)
 
 ## API Endpoints
 
@@ -104,7 +104,8 @@ jobscouter-analyze --limit 20
 ## Environment Variables
 
 - `.env` na raiz (nunca commitar — usar `.env.example`)
-- **Obrigatórias**: `GEMINI_API_KEY`, `POSTGRES_PASSWORD`
+- **Obrigatória no compose**: `POSTGRES_PASSWORD` (o compose falha sem ela)
+- **Opcional**: `GEMINI_API_KEY` (sem ela, análise IA e expansão de termos são desativadas)
 - **Importantes**: `DATABASE_URL` (local), `DATABASE_URL_DOCKER` (compose), `APP_ENV`, `NEXT_PUBLIC_API_BASE_PATH`
 - Ver `.env.example` para lista completa com defaults
 
@@ -124,7 +125,7 @@ pending → ready_for_ai | discarded → analyzed
 - **pytest**: `pythonpath = ["src"]` em pyproject.toml — imports são `jobscouter.*`, nunca `src.jobscouter.*`
 - **Ruff**: line-length = 100, alvos `src` e `tests`
 - **`APP_ENV=production`**: desabilita `/docs`, instala pacotes non-editable
-- **`make test-front`**: delegate ao `web/Makefile`; pode ser placeholder
+- **`make test-front`**: executa o placeholder atual do frontend; testes ainda não configurados
 - **Backend entrypoint**: `jobscouter.api.main:app`
 - **Frontend env vars**: `NEXT_PUBLIC_*` são build-time; mudança exige rebuild
 - **Docker Compose**: container names são `jobscouter-backend`, `jobscouter-frontend`, `jobscouter-db`, `jobscouter-nginx`
@@ -144,13 +145,29 @@ fix/descricao-curta-do-bug
 docs/ajuste-documentacao
 ```
 
+## Fluxo de Contribuição
+
+1. Leia `CONTRIBUTING.md` antes de abrir uma issue ou PR.
+2. Para mudanças de código, crie uma branch a partir de `main` e mantenha o escopo pequeno.
+3. Prefira issues com o label `good first issue` para a primeira contribuição.
+4. Abra o PR usando `.github/pull_request_template.md` e vincule a issue (`Closes #N`).
+5. Aguarde o CI (backend + frontend) e a revisão de um mantenedor.
+
+### Definition of Done
+
+- [ ] O comportamento novo ou alterado tem teste (ou justificativa explícita no PR).
+- [ ] `make lint` e `make test` passam; `make lint-front` passa quando houver mudança no frontend.
+- [ ] Nenhum segredo, `.env` ou artefato de `docs/` foi commitado.
+- [ ] README/CONTRIBUTING atualizados quando o comportamento público mudar.
+
 ## Branch Protection
 
 `main` protegida via GitHub Rulesets:
-- Push direto bloqueado
-- PR obrigatório
-- CI deve estar verde (backend + frontend)
-- Linear history (opcional)
+- Push direto bloqueado; toda mudança entra por PR.
+- 1 aprovação obrigatória para contribuidores externos.
+- Checks obrigatórios: `Backend (pytest)` e `Frontend (npm test)`.
+- Mantenedores com role admin têm bypass apenas para merge de PR (nunca para push direto).
+- Force push e deleção da `main` bloqueados.
 
 ## Pontos de Atenção
 
