@@ -61,7 +61,10 @@ class TaskRegistry:
             ]
 
     def _evict_finished_locked(self, max_age_s: int = 30) -> None:
-        """Remove tasks concluídas há mais de max_age_s segundos. Deve ser chamado com self._lock adquirido."""
+        """Remove tasks concluídas há mais de max_age_s segundos.
+
+        Deve ser chamado com self._lock adquirido.
+        """
         now = datetime.now(UTC)
         stale = [
             k

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -297,6 +298,7 @@ def test_stream_burst_redacts_sensitive_data(monkeypatch) -> None:
     sensitive_lines = [
         "gemini_api_key=AIzaSyABC123xyz",
         "postgresql+psycopg://user:s3cr3t@localhost/db",
+        "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.token",
     ]
     monkeypatch.setattr(control_route, "read_log_lines", lambda n: sensitive_lines)
 
@@ -315,7 +317,51 @@ def test_stream_burst_redacts_sensitive_data(monkeypatch) -> None:
     body = response.text
     assert "AIzaSyABC123xyz" not in body
     assert "s3cr3t" not in body
+    assert "eyJhbGciOiJIUzI1NiJ9.token" not in body
     assert "***" in body
+
+
+def test_stream_emits_tasks_snapshot(monkeypatch, tmp_path) -> None:
+    from starlette.requests import Request as StarletteRequest
+
+    monkeypatch.setattr(control_route, "get_settings", lambda: _BASE_SETTINGS)
+    monkeypatch.setattr(control_route, "read_log_lines", lambda n: [])
+    monkeypatch.setattr(control_route, "_LOG_PATH", tmp_path / "app.log")
+
+    checks = 0
+
+    async def _disconnected(self):
+        nonlocal checks
+        checks += 1
+        return checks > 1  # deixa o loop rodar uma vez e encerra
+
+    monkeypatch.setattr(StarletteRequest, "is_disconnected", _disconnected)
+
+    task_id = control_route.task_registry.start("ingest")
+    try:
+        app = FastAPI()
+        app.include_router(control_route.router, prefix="/api/v1/control")
+        client = TestClient(app)
+
+        response = client.get("/api/v1/control/stream")
+    finally:
+        control_route.task_registry.finish(task_id)
+
+    assert response.status_code == 200
+
+    events: dict[str, object] = {}
+    for block in response.text.split("\n\n"):
+        lines = [line for line in block.splitlines() if line]
+        if len(lines) >= 2 and lines[0].startswith("event: "):
+            events[lines[0].removeprefix("event: ")] = json.loads(lines[1].removeprefix("data: "))
+
+    assert "tasks" in events
+    tasks = events["tasks"]
+    assert isinstance(tasks, list)
+    assert any(
+        task["id"] == task_id and task["type"] == "ingest" and task["status"] == "running"
+        for task in tasks
+    )
 
 
 def _seed_filter_config(engine, include_keywords: list[str]) -> None:
