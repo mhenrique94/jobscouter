@@ -40,9 +40,11 @@ make down        # docker compose down
 
 ```bash
 make lint        # ruff check --fix + format (src, tests)
+make lint-check  # ruff check + format --check, sem alterar arquivos (CI)
 make test        # pytest (use ARGS='caminho' para testes específicos)
 make lint-front  # eslint (frontend)
 make test-front  # placeholder atual: testes frontend ainda não configurados
+make check       # lint-check + test + lint-front + test-front
 ```
 
 ### Logs e Acesso a Containers
@@ -147,16 +149,18 @@ docs/ajuste-documentacao
 
 ## Fluxo de Contribuição
 
-1. Leia `CONTRIBUTING.md` antes de abrir uma issue ou PR.
+1. Leia `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` e `SECURITY.md` antes de abrir uma issue ou PR.
 2. Para mudanças de código, crie uma branch a partir de `main` e mantenha o escopo pequeno.
 3. Prefira issues com o label `good first issue` para a primeira contribuição.
-4. Abra o PR usando `.github/pull_request_template.md` e vincule a issue (`Closes #N`).
-5. Aguarde o CI (backend + frontend) e a revisão de um mantenedor.
+4. Para uma nova fonte de vagas, siga o passo a passo em `CONTRIBUTING.md` e abra a issue com o template **Nova fonte de vagas**.
+5. Abra o PR usando `.github/pull_request_template.md` e vincule a issue (`Closes #N`).
+6. Aguarde o CI (backend + frontend) e a revisão de um mantenedor.
+7. Dúvidas e ideias: use GitHub Discussions.
 
 ### Definition of Done
 
 - [ ] O comportamento novo ou alterado tem teste (ou justificativa explícita no PR).
-- [ ] `make lint` e `make test` passam; `make lint-front` passa quando houver mudança no frontend.
+- [ ] `make lint-check` e `make test` passam; `make lint-front` passa quando houver mudança no frontend.
 - [ ] Nenhum segredo, `.env` ou artefato de `docs/` foi commitado.
 - [ ] README/CONTRIBUTING atualizados quando o comportamento público mudar.
 
@@ -168,6 +172,13 @@ docs/ajuste-documentacao
 - Checks obrigatórios: `Backend (pytest)` e `Frontend (npm test)`.
 - Mantenedores com role admin têm bypass apenas para merge de PR (nunca para push direto).
 - Force push e deleção da `main` bloqueados.
+
+## Regras de Comunidade
+
+- `CODE_OF_CONDUCT.md`: Contributor Covenant 2.1; relatos de conduta pelo canal privado do repositório.
+- `SECURITY.md`: vulnerabilidades nunca em issue pública; use GitHub Security Advisories.
+- `CONTRIBUTING.md`: setup, padrões, fluxo de PR e guia de nova fonte de vagas.
+- Issues e PRs usam templates em `.github/`; não commitar `.env` nem artefatos de `docs/`.
 
 ## Pontos de Atenção
 

@@ -1,4 +1,4 @@
-.PHONY: install prepare run-back install-front prepare-front run-front run-dev down lint lint-front test test-front front logs logs-back logs-front logs-nginx sh-back sh-front sh-db
+.PHONY: install prepare run-back install-front prepare-front run-front run-dev down lint lint-check lint-front test test-front front check logs logs-back logs-front logs-nginx sh-back sh-front sh-db
 
 install:
 	./bootstrap.sh --install-only
@@ -67,6 +67,18 @@ lint:
 		exit 1; \
 	fi
 
+lint-check:
+	@if [ -f .venv/bin/ruff ]; then \
+		.venv/bin/ruff check src tests; \
+		.venv/bin/ruff format --check src tests; \
+	elif [ -f venv/bin/ruff ]; then \
+		venv/bin/ruff check src tests; \
+		venv/bin/ruff format --check src tests; \
+	else \
+		echo "Ruff nao encontrado. Execute 'make install' ou instale com 'pip install -e \".[dev]\"'."; \
+		exit 1; \
+	fi
+
 test:
 	@if [ -f .venv/bin/pytest ]; then \
 		.venv/bin/pytest $(ARGS); \
@@ -83,6 +95,8 @@ test-front:
 	else \
 		npm run test; \
 	fi
+
+check: lint-check test lint-front test-front
 
 front:
 	@:
