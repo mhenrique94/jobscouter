@@ -6,7 +6,14 @@ labels: [bug]
 assignees: []
 ---
 
-## Descricao
+## Antes de abrir
+
+- [ ] Procurei issues existentes com o mesmo problema.
+- [ ] Testei na `main` mais recente.
+- [ ] Removi segredos, DSNs, tokens e dados pessoais dos logs.
+- [ ] Se for uma vulnerabilidade de segurança, **não** abri issue pública e vou usar o canal privado descrito em [SECURITY.md](https://github.com/mhenrique94/jobscouter/blob/main/SECURITY.md).
+
+## Descrição
 
 Descreva o problema de forma objetiva.
 
@@ -20,17 +27,23 @@ Descreva o problema de forma objetiva.
 
 Descreva o resultado esperado.
 
-## Evidencias
+## Comportamento atual
 
-Logs, screenshots ou payloads relevantes.
+Descreva o que acontece hoje.
+
+## Evidências
+
+Logs relevantes, screenshots, payloads ou vídeos. **Remova credenciais e dados sensíveis.**
 
 ## Ambiente
 
+- Como está rodando: Docker Compose / local / só backend / só frontend
 - OS:
 - Python:
 - Node:
-- Commit/Branch:
+- Docker:
+- Commit ou branch:
 
 ## Contexto adicional
 
-Inclua qualquer detalhe extra que ajude na investigacao.
+Inclua qualquer detalhe extra que ajude na investigação.

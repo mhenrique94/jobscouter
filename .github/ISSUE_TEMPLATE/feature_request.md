@@ -8,25 +8,31 @@ assignees: []
 
 ## Problema a resolver
 
-Qual dor atual essa melhoria resolve?
+Qual dor atual essa melhoria resolve? Quem é afetado?
 
 ## Proposta
 
-Descreva a ideia com o maximo de clareza.
+Descreva a ideia com o máximo de clareza. Se houver mudança de API, inclua o contrato esperado.
 
 ## Alternativas consideradas
 
-Liste abordagens avaliadas e por que nao foram escolhidas.
+Liste abordagens avaliadas e por que não foram escolhidas.
 
-## Criterios de aceite
+## Critérios de aceite
 
-- [ ] Criterio 1
-- [ ] Criterio 2
+- [ ] Critério 1
+- [ ] Critério 2
 
 ## Impacto esperado
 
-Descreva ganhos para usuarios, operacao ou manutencao.
+Descreva ganhos para usuários, operação ou manutenção.
+
+## Você pretende implementar?
+
+- [ ] Sim, quero abrir um PR.
+- [ ] Sim, mas preciso de orientação.
+- [ ] Não, estou apenas sugerindo.
 
 ## Contexto adicional
 
-Links, exemplos ou referencias relevantes.
+Links, exemplos, mockups ou referências relevantes.
