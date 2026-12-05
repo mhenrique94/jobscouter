@@ -1,0 +1,66 @@
+name: Onboarding de contribuidor
+
+on:
+  issues:
+    types:
+      - assigned
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  comment:
+    name: Comentar onboarding
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      contains(github.event.issue.labels.*.name, 'good first issue') ||
+      contains(github.event.issue.labels.*.name, 'help wanted')
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = '<!-- contributor-onboarding -->'
+            const issue = context.payload.issue
+            const assignee = context.payload.assignee
+
+            if (!assignee) {
+              core.info('Evento sem assignee; nada a fazer.')
+              return
+            }
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              per_page: 100,
+            })
+
+            if (comments.some((comment) => comment.body?.includes(marker))) {
+              core.info('Onboarding já comentado nesta issue.')
+              return
+            }
+
+            const body = [
+              marker,
+              `👋 @${assignee.login}, obrigado por assumir esta issue!`,
+              '',
+              '**Reserva:** 7 dias corridos, uma pessoa por issue. Nesse prazo, abra um **draft PR** ou comente um progresso concreto. Sem sinal em 7 dias, a issue é liberada para outra pessoa. Se não puder continuar, avise aqui para liberarmos.',
+              '',
+              '**Checklist:**',
+              `- [ ] Ler o [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/CONTRIBUTING.md#assumindo-uma-issue)`,
+              '- [ ] Criar uma branch a partir da `main` (`feat/...`, `fix/...`, `docs/...` ou `test/...`)',
+              '- [ ] Implementar com escopo mínimo e adicionar/ajustar testes',
+              '- [ ] Rodar `make lint-check` e `make test` (e `make lint-front` se mexer no frontend)',
+              `- [ ] Abrir PR com o template e \`Closes #${issue.number}\``,
+              '',
+              'Dúvidas? Comente aqui.',
+            ].join('\n')
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body,
+            })
