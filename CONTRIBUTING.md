@@ -38,7 +38,19 @@ Para relatos de conduta, use o canal privado descrito no próprio código de con
 2. Procure issues existentes antes de abrir uma nova.
 3. Para mudanças pequenas (bug, teste, documentação), pode ir direto para o PR.
 4. Para mudanças grandes (nova fonte, refatoração, mudança de contrato da API), abra uma issue de proposta antes. Isso evita trabalho duplicado e alinha o escopo.
-5. Se for pegar uma issue, comente nela dizendo que está trabalhando. Se não puder continuar, avise para liberar para outra pessoa.
+5. Se for pegar uma issue, siga a seção [Assumindo uma issue](#assumindo-uma-issue).
+
+## Assumindo uma issue
+
+Issue aberta não é issue reservada. Para assumir uma:
+
+1. Comente na issue dizendo que quer trabalhar nela e aguarde a atribuição. Contribuidores externos não conseguem se auto-atribuir; um mantenedor faz a atribuição.
+2. A atribuição reserva a issue por **7 dias corridos**, com uma pessoa por issue.
+3. Dentro desse prazo, abra um **draft PR** ou comente um progresso concreto (o que já foi feito e qual é o próximo passo).
+4. Sem draft PR nem progresso em 7 dias, um mantenedor remove a atribuição e a issue fica livre para outra pessoa.
+5. Se não puder continuar antes disso, avise na issue para liberarmos.
+
+Enquanto a issue estiver reservada, evite abrir um PR paralelo para a mesma coisa: comente antes para alinhar.
 
 ## Setup de desenvolvimento
 
