@@ -50,3 +50,9 @@ extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
+ignore = [
+  # Strings longas de prompt sao intencionais; o ruff format cuida do restante.
+  "E501",
+  # Migracao para StrEnum sera avaliada separadamente para nao misturar refatoracao.
+  "UP042",
+]
