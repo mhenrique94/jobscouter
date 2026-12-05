@@ -16,7 +16,9 @@
 
 ## Visão geral
 
-O JobScouter busca vagas em várias fontes, remove ruído e transforma volume em decisão. Em vez de baixar anúncios soltos, ele entrega uma lista estruturada, filtrada e pontuada por IA.
+O JobScouter resolve um problema prático: buscar vagas em várias fontes, reduzir o ruído dos dados e transformar volume em decisão.
+
+Em vez de apenas baixar anúncios soltos, ele entrega uma lista estruturada, filtrada e pontuada por IA.
 
 - **Coleta**: scrapers plugáveis para cada fonte de vagas.
 - **Filtros**: regras de include/exclude aplicadas antes da análise cara.
@@ -52,9 +54,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Antes de subir, substitua o placeholder de `POSTGRES_PASSWORD` no `.env`. O Compose também exige `DATABASE_URL_DOCKER`, já preenchida no `.env.example`.
-
-Serviços: dashboard em `http://localhost/`, API em `http://localhost/api/v1` e Swagger em `http://localhost/docs`.
+Antes de subir, substitua o placeholder `CHANGE_ME_STRONG_PASSWORD` de `POSTGRES_PASSWORD` no `.env` e repita a mesma senha em `DATABASE_URL` e `DATABASE_URL_DOCKER`, esta última exigida pelo Compose e já preenchida no `.env.example`.
 
 Para desenvolvimento local:
 
@@ -81,9 +81,9 @@ make check    # lint-check + test + lint-front + test-front
 curl "http://localhost/api/v1/jobs?page=1&size=20&status=analyzed&min_score=1"
 ```
 
-O endpoint `GET /api/v1/control/stream` expõe logs e estado das tasks via SSE para o painel de atividade, mas responde 403 quando `APP_ENV` é `production`. Detalhes em [web/README.md](./web/README.md#streaming-de-atividade-sse).
+O endpoint `GET /api/v1/control/stream` expõe logs e estado das tasks via SSE para o painel de atividade, mas responde 403 quando `APP_ENV` é `production` ou `prod`. Detalhes em [web/README.md](./web/README.md#streaming-de-atividade-sse).
 
-Contrato completo e teste interativo dos endpoints em `http://localhost/docs`.
+Contrato completo e teste interativo dos endpoints em [http://localhost/docs](http://localhost/docs).
 
 ## Configuração
 
@@ -92,8 +92,8 @@ O projeto usa um `.env` na raiz, criado a partir de [.env.example](./.env.exampl
 | Variável | Uso |
 |---|---|
 | `POSTGRES_PASSWORD` | Senha do banco no serviço `db` (obrigatória no Compose) |
-| `DATABASE_URL` | Conexão usada pela API e pelas CLIs |
-| `APP_ENV` | Ambiente; `production` desabilita `/docs` e o SSE |
+| `DATABASE_URL` | Conexão local da API e das CLIs (no Compose, vale `DATABASE_URL_DOCKER`) |
+| `APP_ENV` | Ambiente; `production` ou `prod` desabilita `/docs` e o SSE |
 | `GEMINI_API_KEY` | Habilita análise por IA e expansão de termos; opcional |
 
 A lista completa está em [.env.example](./.env.example); observações por ambiente em [AGENTS.md](./AGENTS.md#environment-variables).

@@ -16,7 +16,9 @@
 
 ## Overview
 
-JobScouter collects jobs from several sources, removes noise, and turns volume into decisions. Instead of downloading scattered postings, it delivers a structured, filtered, AI-scored list.
+JobScouter solves a practical problem: collecting jobs from several sources, reducing data noise, and turning volume into decisions.
+
+Instead of just downloading postings, it delivers a structured, filtered, AI-scored list.
 
 - **Collection**: pluggable scrapers for each job source.
 - **Filters**: include/exclude rules applied before the expensive analysis.
@@ -52,9 +54,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Before starting, replace the `POSTGRES_PASSWORD` placeholder in `.env`. Compose also requires `DATABASE_URL_DOCKER`, already filled in `.env.example`.
-
-Services: dashboard at `http://localhost/`, API at `http://localhost/api/v1`, and Swagger at `http://localhost/docs`.
+Before starting, replace the `CHANGE_ME_STRONG_PASSWORD` placeholder of `POSTGRES_PASSWORD` in `.env` and repeat the same password in `DATABASE_URL` and `DATABASE_URL_DOCKER`, the latter required by Compose and already filled in `.env.example`.
 
 For local development:
 
@@ -81,9 +81,9 @@ make check    # lint-check + test + lint-front + test-front
 curl "http://localhost/api/v1/jobs?page=1&size=20&status=analyzed&min_score=1"
 ```
 
-The `GET /api/v1/control/stream` endpoint exposes logs and task state over SSE for the activity panel, but returns 403 when `APP_ENV` is `production`. Details in [web/README.md](./web/README.md#streaming-de-atividade-sse).
+The `GET /api/v1/control/stream` endpoint exposes logs and task state over SSE for the activity panel, but returns 403 when `APP_ENV` is `production` or `prod`. Details in [web/README.md](./web/README.md#streaming-de-atividade-sse).
 
-Full contract and interactive testing of the endpoints at `http://localhost/docs`.
+Full contract and interactive testing of the endpoints at [http://localhost/docs](http://localhost/docs).
 
 ## Configuration
 
@@ -92,8 +92,8 @@ The project uses a root `.env`, created from [.env.example](./.env.example).
 | Variable | Purpose |
 |---|---|
 | `POSTGRES_PASSWORD` | Database password for the `db` service (required by Compose) |
-| `DATABASE_URL` | Connection used by the API and CLIs |
-| `APP_ENV` | Environment; `production` disables `/docs` and SSE |
+| `DATABASE_URL` | Local connection used by the API and CLIs (Compose uses `DATABASE_URL_DOCKER`) |
+| `APP_ENV` | Environment; `production` or `prod` disables `/docs` and SSE |
 | `GEMINI_API_KEY` | Enables AI analysis and term expansion; optional |
 
 The full list is in [.env.example](./.env.example); environment-specific notes are in [AGENTS.md](./AGENTS.md#environment-variables).
