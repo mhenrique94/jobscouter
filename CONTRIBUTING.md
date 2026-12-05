@@ -374,6 +374,7 @@ Use o template em `.github/pull_request_template.md`. Um bom PR tem:
 
 Boas práticas:
 
+- Se a mudança alterar comportamento público, atualize o `README.md` e o `README.en.md` juntos.
 - Mantenha o PR pequeno e com um objetivo.
 - Draft PR é bem-vindo para feedback inicial.
 - Não faça force push em uma branch com revisão em andamento sem avisar.
