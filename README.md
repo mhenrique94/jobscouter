@@ -278,6 +278,7 @@ Ao abrir contribuicoes, use os templates:
 - Issue de bug: [Bug Report](./.github/ISSUE_TEMPLATE/bug_report.md)
 - Issue de feature: [Feature Request](./.github/ISSUE_TEMPLATE/feature_request.md)
 - Nova fonte de vagas: [Nova fonte](./.github/ISSUE_TEMPLATE/new_job_source.md)
+- Tarefa para contribuidor: [Tarefa para contribuidor](./.github/ISSUE_TEMPLATE/task.md)
 - Pull request: [PR Template](./.github/pull_request_template.md)
 
 ## Licenca

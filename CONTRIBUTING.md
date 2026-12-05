@@ -18,6 +18,7 @@ Você não precisa ser especialista para começar. O projeto foi pensado para se
 | Reportar um bug | Abra uma issue com o template **Bug report**. |
 | Sugerir uma melhoria | Abra uma issue com o template **Feature request**. |
 | Propor uma nova fonte de vagas | Abra uma issue com o template **Nova fonte de vagas**. |
+| Propor uma tarefa curada | Abra uma issue com o template **Tarefa para contribuidor**. |
 | Implementar uma issue | Procure [`good first issue`](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) ou [`help wanted`](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). |
 | Melhorar documentação | Corrija um erro, melhore um guia ou escreva um exemplo. |
 | Adicionar testes | Escolha um comportamento sem cobertura e escreva o teste. |
@@ -38,7 +39,21 @@ Para relatos de conduta, use o canal privado descrito no próprio código de con
 2. Procure issues existentes antes de abrir uma nova.
 3. Para mudanças pequenas (bug, teste, documentação), pode ir direto para o PR.
 4. Para mudanças grandes (nova fonte, refatoração, mudança de contrato da API), abra uma issue de proposta antes. Isso evita trabalho duplicado e alinha o escopo.
-5. Se for pegar uma issue, comente nela dizendo que está trabalhando. Se não puder continuar, avise para liberar para outra pessoa.
+5. Se for pegar uma issue, siga a seção [Assumindo uma issue](#assumindo-uma-issue).
+
+## Assumindo uma issue
+
+Issue aberta não é issue reservada. Para assumir uma:
+
+1. Comente na issue dizendo que quer trabalhar nela e aguarde a atribuição. Contribuidores externos não conseguem se auto-atribuir; um mantenedor faz a atribuição.
+2. A atribuição reserva a issue por **7 dias corridos**, com uma pessoa por issue.
+3. Dentro desse prazo, abra um **draft PR** ou comente um progresso concreto (o que já foi feito e qual é o próximo passo).
+4. Sem draft PR nem progresso em 7 dias, um mantenedor remove a atribuição e a issue fica livre para outra pessoa.
+5. Se não puder continuar antes disso, avise na issue para liberarmos.
+
+Issues com as labels `good first issue` ou `help wanted` recebem automaticamente um comentário com o checklist ao serem atribuídas.
+
+Enquanto a issue estiver reservada, evite abrir um PR paralelo para a mesma coisa: comente antes para alinhar.
 
 ## Setup de desenvolvimento
 
