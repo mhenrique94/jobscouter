@@ -6,8 +6,11 @@ on:
       - assigned
 
 permissions:
-  contents: read
   issues: write
+
+concurrency:
+  group: contributor-onboarding-${{ github.event.issue.number }}
+  cancel-in-progress: false
 
 jobs:
   comment:
@@ -21,7 +24,6 @@ jobs:
       - uses: actions/github-script@v7
         with:
           script: |
-            const marker = '<!-- contributor-onboarding -->'
             const issue = context.payload.issue
             const assignee = context.payload.assignee
 
@@ -30,6 +32,8 @@ jobs:
               return
             }
 
+            const marker = `<!-- contributor-onboarding:${assignee.login} -->`
+            const botLogin = 'github-actions[bot]'
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -37,8 +41,12 @@ jobs:
               per_page: 100,
             })
 
-            if (comments.some((comment) => comment.body?.includes(marker))) {
-              core.info('Onboarding já comentado nesta issue.')
+            const alreadyOnboarded = comments.some(
+              (comment) => comment.user?.login === botLogin && comment.body?.includes(marker)
+            )
+
+            if (alreadyOnboarded) {
+              core.info(`Onboarding já comentado para @${assignee.login} nesta issue.`)
               return
             }
 
@@ -46,7 +54,7 @@ jobs:
               marker,
               `👋 @${assignee.login}, obrigado por assumir esta issue!`,
               '',
-              '**Reserva:** 7 dias corridos, uma pessoa por issue. Nesse prazo, abra um **draft PR** ou comente um progresso concreto. Sem sinal em 7 dias, a issue é liberada para outra pessoa. Se não puder continuar, avise aqui para liberarmos.',
+              '**Reserva:** 7 dias corridos, uma pessoa por issue. Nesse prazo, abra um **draft PR** ou comente um progresso concreto. Sem sinal em 7 dias, um mantenedor remove a atribuição e a issue fica livre para outra pessoa. Se não puder continuar, avise aqui para liberarmos.',
               '',
               '**Checklist:**',
               `- [ ] Ler o [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/CONTRIBUTING.md#assumindo-uma-issue)`,
