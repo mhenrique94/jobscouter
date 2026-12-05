@@ -18,6 +18,7 @@ Você não precisa ser especialista para começar. O projeto foi pensado para se
 | Reportar um bug | Abra uma issue com o template **Bug report**. |
 | Sugerir uma melhoria | Abra uma issue com o template **Feature request**. |
 | Propor uma nova fonte de vagas | Abra uma issue com o template **Nova fonte de vagas**. |
+| Propor uma tarefa curada | Abra uma issue com o template **Tarefa para contribuidor**. |
 | Implementar uma issue | Procure [`good first issue`](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) ou [`help wanted`](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). |
 | Melhorar documentação | Corrija um erro, melhore um guia ou escreva um exemplo. |
 | Adicionar testes | Escolha um comportamento sem cobertura e escreva o teste. |
@@ -49,6 +50,8 @@ Issue aberta não é issue reservada. Para assumir uma:
 3. Dentro desse prazo, abra um **draft PR** ou comente um progresso concreto (o que já foi feito e qual é o próximo passo).
 4. Sem draft PR nem progresso em 7 dias, um mantenedor remove a atribuição e a issue fica livre para outra pessoa.
 5. Se não puder continuar antes disso, avise na issue para liberarmos.
+
+Issues com as labels `good first issue` ou `help wanted` recebem automaticamente um comentário com o checklist ao serem atribuídas.
 
 Enquanto a issue estiver reservada, evite abrir um PR paralelo para a mesma coisa: comente antes para alinhar.
 
