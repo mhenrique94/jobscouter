@@ -267,6 +267,8 @@ Obs.: no estado atual, `make test-front` roda um placeholder definido em `web/pa
 
 O JobScouter e aberto a contribuicoes de codigo, documentacao, design, produto e testes. Voce nao precisa ser especialista para comecar.
 
+Contribuicoes em portugues ou ingles sao bem-vindas. / Contributions in Portuguese or English are welcome.
+
 - Comece pelas [good first issues](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 - Leia o [CONTRIBUTING.md](./CONTRIBUTING.md) para setup, padroes e fluxo de PR.
 - Siga o [Codigo de Conduta](./CODE_OF_CONDUCT.md).
