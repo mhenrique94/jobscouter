@@ -130,6 +130,7 @@ Variaveis essenciais:
 | `APP_ENV` | Nao | `development` | Ambiente de execucao; em `production` a API desabilita `/docs` e `/openapi.json` |
 | `DATABASE_URL` | Sim | `postgresql+psycopg://postgres:postgres@localhost:5432/jobscouter` | Persistencia da API/CLI |
 | `LOG_LEVEL` | Nao | `INFO` | Nivel de log |
+| `TZ` | Nao | `America/Sao_Paulo` | Fuso horario dos logs e do painel SSE (aplicado no Compose) |
 | `REQUEST_TIMEOUT` | Nao | `20` | Timeout de requisicao HTTP |
 | `REMOTEOK_API_URL` | Nao | `https://remoteok.com/api` | Fonte RemoteOK |
 | `REMOTAR_BASE_URL` | Nao | `https://remotar.com.br` | Fonte Remotar |
@@ -147,6 +148,7 @@ Variaveis essenciais:
 Observacao: para ambiente de producao, defina `APP_ENV=production` para desabilitar publicamente os endpoints de documentacao da API (`/docs`, `/openapi.json` e `/redoc`).
 Observacao: no build do backend via Compose, `APP_ENV=production` instala o pacote em modo nao-editavel; em outros ambientes, usa install editavel para favorecer hot reload de desenvolvimento.
 Observacao: para frontend em modo dev no container (`next dev`), alterar `NEXT_PUBLIC_*` exige reiniciar o container frontend para recarregar o ambiente. Em fluxo de build/producao (`next build`), essas variaveis sao build-time e exigem rebuild da imagem.
+Observacao: fora do Compose, o fuso horario dos logs depende da variavel `TZ` do ambiente do processo.
 
 ## Legado Funcional (Power User)
 
@@ -237,7 +239,7 @@ Exemplo de resposta:
 
 ## Frontend Web
 
-O dashboard inclui um **painel de atividade** fixo no rodapé que consome o endpoint SSE `/control/stream` em tempo real: exibe logs da API e o status das tasks em execucao (`ingest`, `analyze`, `cleanup`). O painel depende do endpoint SSE, que responde 403 quando a API roda com `APP_ENV=production`.
+O dashboard inclui um **painel de atividade** fixo no rodape que consome o endpoint SSE `/control/stream` em tempo real: exibe logs da API e o status das tasks em execucao (`ingest`, `analyze`, `cleanup`). O painel e uma ferramenta de desenvolvimento: o endpoint SSE responde 403 quando a API roda com `APP_ENV=production`, entao o painel permanece offline nesse ambiente.
 
 Detalhes de desenvolvimento do dashboard Next.js (variaveis, scripts e comportamento de paginacao por URL) estao em [web/README.md](./web/README.md).
 
