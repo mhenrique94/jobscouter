@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Dúvidas e ideias
+  - name: Dúvidas e ideias / Questions & ideas
     url: https://github.com/mhenrique94/jobscouter/discussions
-    about: Pergunte, compartilhe ideias e mostre o que você construiu.
-  - name: Relatar vulnerabilidade
+    about: Pergunte, compartilhe ideias e mostre o que você construiu. / Ask questions, share ideas, and show what you built.
+  - name: Relatar vulnerabilidade / Report a vulnerability
     url: https://github.com/mhenrique94/jobscouter/security/advisories/new
-    about: Não abra issue pública para problemas de segurança. Use este canal privado.
-  - name: Código de Conduta
+    about: Não abra issue pública para problemas de segurança. Use este canal privado. / Do not open a public issue for security problems. Use this private channel.
+  - name: Código de Conduta / Code of Conduct
     url: https://github.com/mhenrique94/jobscouter/blob/main/CODE_OF_CONDUCT.md
-    about: Como participar de forma respeitosa e como relatar problemas de conduta.
+    about: Como participar de forma respeitosa e como relatar problemas de conduta. / How to participate respectfully and how to report conduct issues.
