@@ -209,7 +209,7 @@ Exemplo de resposta:
 
 ## Frontend Web
 
-O dashboard inclui um **painel de atividade** fixo no rodapé que consome o endpoint SSE `/control/stream` em tempo real: exibe logs da API e o status das tasks em execucao (`ingest`, `analyze`, `cleanup`). O painel e renderizado apenas em `APP_ENV=development`.
+O dashboard inclui um **painel de atividade** fixo no rodapé que consome o endpoint SSE `/control/stream` em tempo real: exibe logs da API e o status das tasks em execucao (`ingest`, `analyze`, `cleanup`). O painel depende do endpoint SSE, que responde 403 quando a API roda com `APP_ENV=production`.
 
 Detalhes de desenvolvimento do dashboard Next.js (variaveis, scripts e comportamento de paginacao por URL) estao em [web/README.md](./web/README.md).
 
