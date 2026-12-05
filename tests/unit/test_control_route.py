@@ -284,6 +284,9 @@ def test_stream_burst_sse_format(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert "text/event-stream" in response.headers["content-type"]
+    assert "no-transform" in response.headers["cache-control"], (
+        "proxies nao devem comprimir o stream"
+    )
     lines = [line for line in response.text.splitlines() if line]
     # Burst: "event: log" seguido de "data: {"line": "..."}"
     assert lines[0] == "event: log"

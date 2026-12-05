@@ -100,7 +100,9 @@ async def stream_events(request: Request) -> StreamingResponse:
         generator(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            # no-transform impede que proxies (ex.: rewrites do Next.js) comprimam
+            # e bufferizem o stream, o que deixaria os eventos presos no buffer.
+            "Cache-Control": "no-cache, no-transform",
             "X-Accel-Buffering": "no",
         },
     )
