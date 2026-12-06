@@ -34,7 +34,7 @@ For people looking for technology jobs who want less noise during screening — 
 ## How it works
 
 ```text
-Scrapers → Ingestão → Filtros → IA (Gemini) → API FastAPI → Dashboard Next.js
+Scrapers → Ingestion → Filters → AI (Gemini) → FastAPI API → Next.js Dashboard
 ```
 
 - `BaseScraper` defines the contract for sources; `RemoteOKScraper` and `RemotarScraper` are the current connectors.
