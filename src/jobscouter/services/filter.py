@@ -206,7 +206,16 @@ class JobFilterService:
         return JobStatus.pending, None
 
     def _first_match(self, text: str, keywords: tuple[str, ...]) -> str | None:
+        """Devolve a keyword original quando ela aparece como palavra inteira.
+
+        `text` já chega em casefold. O limite é o mesmo de
+        `validate_job_assertiveness` (`\\b`), então "go" não casa com "django"
+        e "java" não casa com "javascript". Keywords que começam ou terminam em
+        caractere não alfanumérico (como `c++`, `.net` ou `C#`) não casam com
+        `\\b` quando cercadas por espaço ou pontuação.
+        """
         for keyword in keywords:
-            if keyword.casefold() in text:
+            pattern = r"\b" + re.escape(keyword.casefold()) + r"\b"
+            if re.search(pattern, text):
                 return keyword
         return None
