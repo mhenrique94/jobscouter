@@ -97,6 +97,7 @@ jobscouter-analyze --limit 20
 | `POST` | `/api/v1/control/sync/analyze` | Trigger de análise |
 | `GET` | `/api/v1/config` | Obter config de filtros |
 | `PATCH` | `/api/v1/config` | Atualizar config de filtros |
+| `GET` | `/api/v1/health` | Retorna o status de saúde da API e a versão da aplicação |
 
 **Serviços expostos (deploy Docker):**
 - Dashboard: `http://localhost/`
