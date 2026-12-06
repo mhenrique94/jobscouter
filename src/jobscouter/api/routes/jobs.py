@@ -37,8 +37,8 @@ def _parse_status_filters(raw_statuses: list[str] | None, query_param_name: str)
     response_model=PaginatedJobsResponse,
     summary="Listar vagas",
     description=(
-        "Retorna vagas persistidas com filtros opcionais por status, exclusao de status "
-        "e intervalo de score de IA. "
+        "Retorna vagas persistidas com filtros opcionais por status, exclusao de status, "
+        "fonte e intervalo de score de IA. "
         "Use para explorar rapidamente o pipeline de ingestao e analise."
     ),
     response_description="Lista paginada de vagas encontradas.",
@@ -70,6 +70,10 @@ def list_jobs(
             "Oculta um ou mais status. Repita o parametro para combinar valores "
             "(ex.: exclude_status=discarded)."
         ),
+    ),
+    source: list[str] | None = Query(
+        default=None,
+        description="Filtra vagas por uma ou mais fontes.",
     ),
     page: int = Query(default=1, ge=1, description="Pagina atual (inicia em 1)."),
     size: int = Query(
@@ -104,6 +108,10 @@ def list_jobs(
 
     if max_score is not None:
         statement = statement.where(col(Job.ai_score) <= max_score)
+
+    if source:
+        source_values = [value.lower() for value in source]
+        statement = statement.where(col(Job.source).in_(source_values))
 
     total = session.scalar(sa_select(func.count()).select_from(statement.subquery())) or 0
 
