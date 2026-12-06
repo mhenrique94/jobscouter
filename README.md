@@ -76,6 +76,7 @@ make check    # lint-check + test + lint-front + test-front
 | `POST /api/v1/control/sync/analyze` | Dispara a análise por IA |
 | `GET /api/v1/config` | Lê a configuração de filtros |
 | `PATCH /api/v1/config` | Atualiza a configuração de filtros |
+| `GET /api/v1/health` | Retorna o status de saúde da API e a versão da aplicação |
 
 ```bash
 curl "http://localhost/api/v1/jobs?page=1&size=20&status=analyzed&min_score=1"
