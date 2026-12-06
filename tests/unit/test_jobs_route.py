@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
@@ -56,36 +57,42 @@ def _seed_custom_jobs(engine) -> None:
             "title": "Analyzed High Recent",
             "status": JobStatus.analyzed,
             "ai_score": 9,
+            "source": "remoteok",
             "created_offset_minutes": 6,
         },
         {
             "title": "Analyzed High Older",
             "status": JobStatus.analyzed,
             "ai_score": 9,
+            "source": "remotar",
             "created_offset_minutes": 4,
         },
         {
             "title": "Analyzed Low",
             "status": JobStatus.analyzed,
             "ai_score": 4,
+            "source": "remoteok",
             "created_offset_minutes": 5,
         },
         {
             "title": "Ready For AI",
             "status": JobStatus.ready_for_ai,
             "ai_score": None,
+            "source": "remotar",
             "created_offset_minutes": 7,
         },
         {
             "title": "Pending Review",
             "status": JobStatus.pending,
             "ai_score": None,
+            "source": "remoteok",
             "created_offset_minutes": 8,
         },
         {
             "title": "Discarded Candidate",
             "status": JobStatus.discarded,
             "ai_score": 2,
+            "source": "remotar",
             "created_offset_minutes": 9,
         },
     ]
@@ -98,7 +105,7 @@ def _seed_custom_jobs(engine) -> None:
                     title=fixture["title"],
                     company="Acme",
                     url=f"https://example.com/custom/{index}",
-                    source="remoteok",
+                    source=fixture["source"],
                     description_raw="descricao",
                     status=fixture["status"],
                     ai_score=fixture["ai_score"],
@@ -311,3 +318,65 @@ def test_list_jobs_validates_page_and_size() -> None:
 
     size_high_response = client.get("/api/v1/jobs", params={"size": 101})
     assert size_high_response.status_code == 422
+
+
+@pytest.mark.parametrize("source", ["remoteok", "REMOTEOK"])
+def test_list_jobs_filters_by_source(source: str) -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    _seed_custom_jobs(engine)
+
+    app = _build_app(engine)
+    client = TestClient(app)
+
+    response = client.get(
+        "/api/v1/jobs",
+        params={"source": source},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 3
+    assert len(payload["items"]) == 3
+    assert all(item["source"] == "remoteok" for item in payload["items"])
+
+
+@pytest.mark.parametrize(
+    "params, expected_titles",
+    [
+        (
+            {"source": "unknown"},
+            [],
+        ),
+        (
+            {"source": "remoteok", "status": "analyzed"},
+            ["Analyzed High Recent", "Analyzed Low"],
+        ),
+        (
+            {"source": "remoteok", "min_score": 8},
+            ["Analyzed High Recent"],
+        ),
+    ],
+)
+def test_list_jobs_source_with_other_filters(params, expected_titles) -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    _seed_custom_jobs(engine)
+
+    app = _build_app(engine)
+    client = TestClient(app)
+
+    response = client.get("/api/v1/jobs", params=params)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == len(expected_titles)
+    assert [item["title"] for item in payload["items"]] == expected_titles

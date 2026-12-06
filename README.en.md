@@ -78,7 +78,13 @@ make check    # lint-check + test + lint-front + test-front
 | `PATCH /api/v1/config` | Updates the filter configuration |
 
 ```bash
-curl "http://localhost/api/v1/jobs?page=1&size=20&status=analyzed&min_score=1"
+curl "http://localhost/api/v1/jobs?page=1&size=20&status=analyzed&min_score=1&source=remoteok"
+```
+
+The `source` filter accepts one or more sources and is case-insensitive. To combine sources, repeat the parameter:
+
+```bash
+curl "http://localhost/api/v1/jobs?source=remoteok&source=remotar"
 ```
 
 The `GET /api/v1/control/stream` endpoint exposes logs and task state over SSE for the activity panel, but returns 403 when `APP_ENV` is `production` or `prod`. Details in [web/README.md](./web/README.md#streaming-de-atividade-sse).
