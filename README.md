@@ -1,8 +1,8 @@
-<!-- Keep this README in sync with README.en.md. -->
+<!-- Keep this document in sync with README.pt-BR.md. -->
 
 # JobScouter
 
-**Português** | [English](README.en.md)
+**English** | [Português (pt-BR)](README.pt-BR.md)
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Node LTS](https://img.shields.io/badge/Node-LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -14,112 +14,112 @@
 [![Code of Conduct](https://img.shields.io/badge/Code%20of%20Conduct-Contributor%20Covenant%202.1-4baaaa.svg)](./CODE_OF_CONDUCT.md)
 [![Security Policy](https://img.shields.io/badge/Security-Policy-blue.svg)](./SECURITY.md)
 
-## Visão geral
+## Overview
 
-O JobScouter resolve um problema prático: buscar vagas em várias fontes, reduzir o ruído dos dados e transformar volume em decisão.
+JobScouter solves a practical problem: collecting jobs from several sources, reducing data noise, and turning volume into decisions.
 
-Em vez de apenas baixar anúncios soltos, ele entrega uma lista estruturada, filtrada e pontuada por IA.
+Instead of just downloading postings, it delivers a structured, filtered, AI-scored list.
 
-- **Coleta**: scrapers plugáveis para cada fonte de vagas.
-- **Filtros**: regras de include/exclude aplicadas antes da análise cara.
-- **IA**: compatibilidade estimada por Gemini, com resumo por vaga.
-- **API e dashboard**: FastAPI e Next.js para consultar e acompanhar tudo.
+- **Collection**: pluggable scrapers for each job source.
+- **Filters**: include/exclude rules applied before the expensive analysis.
+- **AI**: Gemini-powered fit scoring, with a summary for each job.
+- **API and dashboard**: FastAPI and Next.js to query and track everything.
 
-> Status: projeto em evolução (pré-1.0). A API e o schema podem mudar; feedback é bem-vindo.
+> Status: work in progress (pre-1.0). The API and schema may change; feedback is welcome.
 
-## Para quem é
+## Who it's for
 
-Para quem procura vagas em tecnologia e quer menos ruído na triagem — desenvolvimento, design, produto, dados, QA, suporte e áreas adjacentes. Também foi pensado para quem usa um assistente de código: com um agente, dá para clonar, configurar e rodar o projeto sem ser especialista em infraestrutura, e o mesmo agente ajuda a entender o código, rodar testes e preparar uma contribuição.
+For people looking for technology jobs who want less noise during screening — engineering, design, product, data, QA, support, and adjacent areas. It was also designed for people who use a coding assistant: with an agent, you can clone, configure, and run the project without being an infrastructure expert, and the same agent helps you understand the code, run tests, and prepare a contribution.
 
-## Como funciona
+## How it works
 
 ```text
-Scrapers → Ingestão → Filtros → IA (Gemini) → API FastAPI → Dashboard Next.js
+Scrapers → Ingestion → Filters → AI (Gemini) → FastAPI API → Next.js Dashboard
 ```
 
-- `BaseScraper` define o contrato das fontes; `RemoteOKScraper` e `RemotarScraper` são os conectores atuais.
-- `JobIngestionService` persiste as vagas de forma idempotente.
-- `JobFilterService` aplica os filtros estáticos de palavras-chave.
-- `ProfileEnricher` expande os termos de busca antes da coleta.
-- `AIAnalyzerService` calcula a compatibilidade e gera o resumo por vaga.
+- `BaseScraper` defines the contract for sources; `RemoteOKScraper` and `RemotarScraper` are the current connectors.
+- `JobIngestionService` persists jobs idempotently.
+- `JobFilterService` applies the static keyword filters.
+- `ProfileEnricher` expands search terms before collection.
+- `AIAnalyzerService` computes job fit and generates a summary per job.
 
-A expansão de termos usa Gemini para adicionar frameworks e linguagens relacionadas aos `search_terms`; conceitos genéricos como `backend` e `fullstack` não são expandidos. A validação de assertividade continua usando `include_keywords`, e sem `GEMINI_API_KEY` o sistema segue com os termos originais.
+Term expansion uses Gemini to add related frameworks and languages to the `search_terms`; generic concepts such as `backend` and `fullstack` are not expanded. Relevance validation still uses `include_keywords`, and without `GEMINI_API_KEY` the system continues with the original terms.
 
-Detalhes do mapa do projeto em [CONTRIBUTING.md](./CONTRIBUTING.md#mapa-do-projeto).
+See the detailed project map in [CONTRIBUTING.md](./CONTRIBUTING.md#project-map).
 
-## Rodando o projeto
+## Running the project
 
 ```bash
 cp .env.example .env
 docker compose up -d --build
 ```
 
-Antes de subir, substitua o placeholder `CHANGE_ME_STRONG_PASSWORD` de `POSTGRES_PASSWORD` no `.env` e repita a mesma senha em `DATABASE_URL` e `DATABASE_URL_DOCKER`, esta última exigida pelo Compose e já preenchida no `.env.example`.
+Before starting, replace the `CHANGE_ME_STRONG_PASSWORD` placeholder of `POSTGRES_PASSWORD` in `.env` and repeat the same password in `DATABASE_URL` and `DATABASE_URL_DOCKER`, the latter required by Compose and already filled in `.env.example`.
 
-Para desenvolvimento local:
+For local development:
 
 ```bash
-make run-dev  # backend + frontend locais (db via compose)
+make run-dev  # local backend + frontend (db via compose)
 make check    # lint-check + test + lint-front + test-front
 ```
 
-- Setup detalhado: [CONTRIBUTING.md](./CONTRIBUTING.md#setup-de-desenvolvimento)
-- Setup com assistente de código: [CONTRIBUTING.md](./CONTRIBUTING.md#setup-assistido-por-agente)
-- Comandos de qualidade: [CONTRIBUTING.md](./CONTRIBUTING.md#comandos-de-qualidade)
+- Detailed setup: [CONTRIBUTING.md](./CONTRIBUTING.md#development-setup)
+- Setup with a coding assistant: [CONTRIBUTING.md](./CONTRIBUTING.md#agent-assisted-setup)
+- Quality commands: [CONTRIBUTING.md](./CONTRIBUTING.md#quality-commands)
 
 ## API
 
-| Endpoint | Descrição |
+| Endpoint | Description |
 |---|---|
-| `GET /api/v1/jobs` | Lista vagas com paginação e filtros |
-| `POST /api/v1/control/sync/ingest` | Dispara uma ingestão |
-| `POST /api/v1/control/sync/analyze` | Dispara a análise por IA |
-| `GET /api/v1/config` | Lê a configuração de filtros |
-| `PATCH /api/v1/config` | Atualiza a configuração de filtros |
+| `GET /api/v1/jobs` | Lists jobs with pagination and filters |
+| `POST /api/v1/control/sync/ingest` | Triggers an ingestion run |
+| `POST /api/v1/control/sync/analyze` | Triggers the AI analysis |
+| `GET /api/v1/config` | Reads the filter configuration |
+| `PATCH /api/v1/config` | Updates the filter configuration |
 
 ```bash
 curl "http://localhost/api/v1/jobs?page=1&size=20&status=analyzed&min_score=1"
 ```
 
-O endpoint `GET /api/v1/control/stream` expõe logs e estado das tasks via SSE para o painel de atividade, mas responde 403 quando `APP_ENV` é `production` ou `prod`. Detalhes em [web/README.md](./web/README.md#streaming-de-atividade-sse).
+The `GET /api/v1/control/stream` endpoint exposes logs and task state over SSE for the activity panel, but returns 403 when `APP_ENV` is `production` or `prod`. Details in [web/README.md](./web/README.md#activity-streaming-sse).
 
-Contrato completo e teste interativo dos endpoints em [http://localhost/docs](http://localhost/docs).
+Full contract and interactive testing of the endpoints at [http://localhost/docs](http://localhost/docs).
 
-## Configuração
+## Configuration
 
-O projeto usa um `.env` na raiz, criado a partir de [.env.example](./.env.example).
+The project uses a root `.env`, created from [.env.example](./.env.example).
 
-| Variável | Uso |
+| Variable | Purpose |
 |---|---|
-| `POSTGRES_PASSWORD` | Senha do banco no serviço `db` (obrigatória no Compose) |
-| `DATABASE_URL` | Conexão local da API e das CLIs (no Compose, vale `DATABASE_URL_DOCKER`) |
-| `APP_ENV` | Ambiente; `production` ou `prod` desabilita `/docs` e o SSE |
-| `GEMINI_API_KEY` | Habilita análise por IA e expansão de termos; opcional |
+| `POSTGRES_PASSWORD` | Database password for the `db` service (required by Compose) |
+| `DATABASE_URL` | Local connection used by the API and CLIs (Compose uses `DATABASE_URL_DOCKER`) |
+| `APP_ENV` | Environment; `production` or `prod` disables `/docs` and SSE |
+| `GEMINI_API_KEY` | Enables AI analysis and term expansion; optional |
 
-A lista completa está em [.env.example](./.env.example); observações por ambiente em [AGENTS.md](./AGENTS.md#environment-variables).
+The full list is in [.env.example](./.env.example); environment-specific notes are in [AGENTS.md](./AGENTS.md#environment-variables).
 
 ## CLI (power user)
 
-Ingestão e análise também rodam fora da API, para pipelines customizados:
+Ingestion and analysis also run outside the API, for custom pipelines:
 
 ```bash
 jobscouter-ingest --source all --limit 20
 jobscouter-analyze --limit 20
 ```
 
-Comandos completos em [AGENTS.md](./AGENTS.md#cli-tools) e o fluxo de status (`pending → ready_for_ai | discarded → analyzed`) em [AGENTS.md](./AGENTS.md#job-status-flow).
+Full commands in [AGENTS.md](./AGENTS.md#cli-tools) and the status flow (`pending → ready_for_ai | discarded → analyzed`) in [AGENTS.md](./AGENTS.md#job-status-flow).
 
 ## Roadmap
 
-- Multi-nicho: expandir além de vagas de tecnologia.
-- Novas fontes: onboarding de provedores adicionais com `BaseScraper`.
-- IA de matching: comparar currículo e vaga.
-- Maturidade de produto: observabilidade, testes de frontend e deploy automatizado.
+- Multi-niche: expand beyond technology jobs.
+- New sources: onboarding additional providers with `BaseScraper`.
+- Matching AI: compare resumes and jobs.
+- Product maturity: observability, frontend tests, and automated deploys.
 
-## Contribuição
+## Contributing
 
-Contribuições de código, documentação, design, produto e testes são bem-vindas, em português ou inglês. Comece pelas [good first issues](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), leia o [CONTRIBUTING.md](./CONTRIBUTING.md), tire dúvidas nas [GitHub Discussions](https://github.com/mhenrique94/jobscouter/discussions) e siga o [Código de Conduta](./CODE_OF_CONDUCT.md). Para vulnerabilidades, use o [SECURITY.md](./SECURITY.md) e não abra issue pública.
+Contributions to code, documentation, design, product, and tests are welcome, in English or Portuguese. Start with the [good first issues](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), read [CONTRIBUTING.md](./CONTRIBUTING.md), ask questions in [GitHub Discussions](https://github.com/mhenrique94/jobscouter/discussions), and follow the [Code of Conduct](./CODE_OF_CONDUCT.md). For vulnerabilities, use [SECURITY.md](./SECURITY.md) and do not open a public issue.
 
-## Licença
+## License
 
-Este projeto está sob a licença MIT. Veja [LICENSE](./LICENSE).
+This project is licensed under the MIT License. See [LICENSE](./LICENSE).

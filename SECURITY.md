@@ -1,63 +1,67 @@
-# Política de Segurança
+<!-- Keep this document in sync with SECURITY.pt-BR.md. -->
 
-## Versões suportadas
+# Security Policy
 
-O JobScouter ainda está em evolução (pré-1.0). A branch `main` é a única versão suportada com correções de segurança. Não há releases estáveis no momento.
+**English** | [Português (pt-BR)](SECURITY.pt-BR.md)
 
-## Como reportar uma vulnerabilidade
+## Supported versions
 
-**Não abra uma issue pública para relatar problemas de segurança.**
+JobScouter is still under active development (pre-1.0). The `main` branch is the only version supported with security fixes. There are no stable releases at this time.
 
-Use o canal privado do GitHub:
+## Reporting a vulnerability
 
-1. Acesse [Security → Report a vulnerability](https://github.com/mhenrique94/jobscouter/security/advisories/new).
-2. Descreva o problema com o máximo de detalhes possível:
-   - o que está vulnerável (endpoint, scraper, dashboard, container etc.);
-   - impacto e cenário de exploração;
-   - passos para reproduzir ou prova de conceito;
-   - commit, branch ou versão afetada;
-   - sugestão de correção, se tiver.
-3. Não divulgue o problema publicamente até alinharmos a correção e a divulgação.
+**Do not open a public issue to report security problems.**
 
-Se o relato for sobre **conduta** e não sobre segurança técnica, use o mesmo canal privado indicando “Conduta” no título, conforme o [Código de Conduta](./CODE_OF_CONDUCT.md).
+Use GitHub's private reporting channel:
 
-## O que esperar
+1. Go to [Security → Report a vulnerability](https://github.com/mhenrique94/jobscouter/security/advisories/new).
+2. Describe the issue with as much detail as possible:
+   - what is vulnerable (endpoint, scraper, dashboard, container, etc.);
+   - impact and exploitation scenario;
+   - steps to reproduce or proof of concept;
+   - affected commit, branch, or version;
+   - suggested fix, if you have one.
+3. Do not disclose the issue publicly until we align on the fix and disclosure timeline.
 
-- Não temos um SLA formal, mas buscamos confirmar o recebimento em até 7 dias úteis.
-- Vamos investigar, reproduzir e definir a correção com você.
-- Se desejar, você será creditado na divulgação da correção.
-- Divulgações coordenadas são bem-vindas; pedimos que aguarde a correção antes de publicar detalhes.
+If the report is about **conduct** rather than technical security, use the same private channel with "Conduct" in the title, as described in the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
-## Escopo
+## What to expect
 
-Fazem parte do escopo:
+- We do not have a formal SLA, but we aim to acknowledge receipt within 7 business days.
+- We will investigate, reproduce, and coordinate the fix with you.
+- If you wish, you will be credited in the advisory when the fix is disclosed.
+- Coordinated disclosures are welcome; please wait for the fix before publishing details.
 
-- API FastAPI e contratos de endpoints;
-- scrapers e integrações HTTP;
-- dashboard Next.js;
-- configuração Docker/NGINX e CI;
-- dependências e segredos do projeto;
-- falhas que permitam vazamento de dados, execução remota, SSRF, injeção, XSS ou negação de serviço.
+## Scope
 
-Fora do escopo:
+In scope:
 
-- vulnerabilidades em sites de terceiros usados como fonte de vagas;
-- limites de taxa ou bloqueios impostos por terceiros;
-- engenharia social;
-- testes de negação de serviço contra serviços de terceiros.
+- FastAPI API and endpoint contracts;
+- scrapers and HTTP integrations;
+- Next.js dashboard;
+- Docker/NGINX configuration and CI;
+- project dependencies and secrets;
+- flaws enabling data leaks, remote code execution, SSRF, injection, XSS, or denial of service.
 
-## Pesquisa de boa-fé
+Out of scope:
 
-Aceitamos pesquisa de segurança de boa-fé. Ao testar:
+- vulnerabilities on third-party sites used as job sources;
+- rate limits or blocks enforced by third parties;
+- social engineering;
+- denial-of-service testing against third-party services.
 
-- use dados e contas de teste;
-- não acesse, altere ou exfiltre dados de outras pessoas;
-- não degrade a disponibilidade do serviço;
-- pare assim que confirmar o problema e reporte pelo canal privado.
+## Good-faith research
 
-## Para contribuidores
+We welcome good-faith security research. When testing:
 
-- Nunca commite `.env`, chaves, tokens ou senhas reais.
-- Use apenas placeholders em `.env.example`.
-- Ao compartilhar logs em issues ou PRs, remova credenciais, DSNs e headers de autorização.
-- Se um segredo for exposto, avise os mantenedores imediatamente para rotação.
+- use test data and test accounts;
+- do not access, modify, or exfiltrate other people's data;
+- do not degrade service availability;
+- stop as soon as you confirm the issue and report it through the private channel.
+
+## For contributors
+
+- Never commit `.env`, real keys, tokens, or passwords.
+- Use only placeholders in `.env.example`.
+- When sharing logs in issues or PRs, strip credentials, DSNs, and authorization headers.
+- If a secret is exposed, notify maintainers immediately so it can be rotated.
