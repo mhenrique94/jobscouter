@@ -180,7 +180,7 @@ docs/ajuste-documentacao
 2. Para mudanças de código, crie uma branch a partir de `main` e mantenha o escopo pequeno.
 3. Prefira issues com o label `good first issue` para a primeira contribuição.
 4. Para uma nova fonte de vagas, siga o passo a passo em `CONTRIBUTING.pt-BR.md` e abra a issue com o template **Nova fonte de vagas**.
-5. Abra o PR usando `.github/pull_request_template.md` e vincule a issue (`Closes #N`).
+5. Abra o PR usando o template bilíngue em `.github/pull_request_template.md` (inglês, português ou ambos) e vincule a issue (`Closes #N`).
 6. Aguarde o CI (backend + frontend) e a revisão de um mantenedor.
 7. Dúvidas e ideias: use GitHub Discussions.
 
@@ -208,7 +208,7 @@ docs/ajuste-documentacao
 - `CODE_OF_CONDUCT.pt-BR.md`: Contributor Covenant 2.1; relatos de conduta pelo canal privado do repositório.
 - `SECURITY.pt-BR.md`: vulnerabilidades nunca em issue pública; use GitHub Security Advisories.
 - `CONTRIBUTING.pt-BR.md`: setup, padrões, fluxo de PR e guia de nova fonte de vagas.
-- Issues e PRs usam templates em `.github/`; não commitar `.env` nem artefatos de `docs/`.
+- Issues e PRs usam templates bilíngues (EN / pt-BR) em `.github/`; não commitar `.env` nem artefatos de `docs/`.
 
 ## Pontos de Atenção
 

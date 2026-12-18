@@ -1,52 +1,54 @@
-## Contexto
+<!-- Fill in English, Portuguese (pt-BR), or both. / Preencha em inglês, português (pt-BR) ou ambos. -->
 
-Explique rapidamente qual problema este PR resolve e por que ele importa.
+## Context / Contexto
+
+Briefly explain what problem this PR solves and why it matters. / Explique rapidamente qual problema este PR resolve e por que ele importa.
 
 Closes #
 
-## Tipo de mudança
+## Type of change / Tipo de mudança
 
 - [ ] Bug fix
-- [ ] Nova funcionalidade
-- [ ] Documentação
-- [ ] Refatoração
-- [ ] Testes
-- [ ] CI/CD ou infraestrutura
-- [ ] Outro (descreva)
+- [ ] New feature / Nova funcionalidade
+- [ ] Documentation / Documentação
+- [ ] Refactoring / Refatoração
+- [ ] Tests / Testes
+- [ ] CI/CD or infrastructure / CI/CD ou infraestrutura
+- [ ] Other (describe) / Outro (descreva)
 
-## O que mudou
+## What changed / O que mudou
 
 -
 -
 -
 
-## Como validar
+## How to validate / Como validar
 
 1.
 2.
 3.
 
-## Evidências (UI)
+## Evidence (UI) / Evidências (UI)
 
-Screenshots, GIFs ou vídeos antes/depois quando houver mudança visual. Remova dados sensíveis.
+Before/after screenshots, GIFs, or videos when making visual changes. Remove sensitive data. / Screenshots, GIFs ou vídeos antes/depois quando houver mudança visual. Remova dados sensíveis.
 
 ## Checklist
 
-- [ ] Li e segui o [CONTRIBUTING.md](https://github.com/mhenrique94/jobscouter/blob/main/CONTRIBUTING.md).
-- [ ] Commits seguem Conventional Commits.
-- [ ] Rodei `make lint-check` e `make test`.
-- [ ] Rodei `make lint-front` (se mexi no frontend).
-- [ ] Adicionei ou atualizei testes para o comportamento alterado.
-- [ ] Atualizei a documentação quando necessário.
-- [ ] Não incluí segredos, `.env` ou artefatos de `docs/`.
-- [ ] O PR tem escopo único e está vinculado a uma issue.
+- [ ] I read and followed [CONTRIBUTING.md](https://github.com/mhenrique94/jobscouter/blob/main/CONTRIBUTING.md) ([pt-BR](https://github.com/mhenrique94/jobscouter/blob/main/CONTRIBUTING.pt-BR.md)). / Li e segui o guia de contribuição.
+- [ ] Commits follow Conventional Commits. / Commits seguem Conventional Commits.
+- [ ] I ran `make lint-check` and `make test`. / Rodei `make lint-check` e `make test`.
+- [ ] I ran `make lint-front` (if I changed the frontend). / Rodei `make lint-front` (se mexi no frontend).
+- [ ] I added or updated tests for the changed behavior. / Adicionei ou atualizei testes para o comportamento alterado.
+- [ ] I updated bilingual documentation pairs (`<DOC>.md` and `<DOC>.pt-BR.md`) together when needed. / Atualizei os pares de documentação bilíngue juntos quando necessário.
+- [ ] I did not include secrets, `.env`, or `docs/` artifacts. / Não incluí segredos, `.env` ou artefatos de `docs/`.
+- [ ] The PR has a single scope and is linked to an issue. / O PR tem escopo único e está vinculado a uma issue.
 
-## Riscos e impactos
+## Risks and impacts / Riscos e impactos
 
-Descreva impactos em API, banco, jobs, infraestrutura, UX ou segurança. Marque breaking changes, se houver.
+Describe impacts on API, database, jobs, infrastructure, UX, or security. Check if there are breaking changes. / Descreva impactos em API, banco, jobs, infraestrutura, UX ou segurança. Marque breaking changes, se houver.
 
-- [ ] Este PR tem breaking change.
+- [ ] This PR introduces a breaking change. / Este PR tem breaking change.
 
-## Notas para revisão
+## Review notes / Notas para revisão
 
-Opcional: pontos de atenção, decisões de design ou o que você gostaria de receber como feedback.
+Optional: areas needing attention, design decisions, or what kind of feedback you want. / Opcional: pontos de atenção, decisões de design ou o que você gostaria de receber como feedback.

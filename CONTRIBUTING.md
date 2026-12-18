@@ -19,7 +19,7 @@ You don't need to be an expert to get started. The project was designed to be se
 
 Issues, PRs, and comments can be written in **English (en-US)** or **Portuguese (pt-BR)**. We reply in the language the author used.
 
-Issue templates are bilingual: fill them in using the language you prefer.
+Issue and PR templates are bilingual (EN / pt-BR): fill them in using the language you prefer (or both).
 
 ## Ways to contribute
 
@@ -376,7 +376,7 @@ Public and agent documentation uses **English as the primary language** (`<DOC>.
 
 ## Pull requests
 
-Use the template at `.github/pull_request_template.md`. A good PR includes:
+Use the bilingual template at [`.github/pull_request_template.md`](./.github/pull_request_template.md) (fill it in English, Portuguese, or both). A good PR includes:
 
 - problem context and issue link;
 - what changed and why;

@@ -180,7 +180,7 @@ docs/documentation-update
 2. For code changes, create a branch from `main` and keep scope small.
 3. Prefer issues with the `good first issue` label for your first contribution.
 4. For a new job source, follow the step-by-step guide in `CONTRIBUTING.md` and open an issue with the **New job source** (*Nova fonte de vagas*) template.
-5. Open a PR using `.github/pull_request_template.md` and link the issue (`Closes #N`).
+5. Open a PR using the bilingual template in `.github/pull_request_template.md` (English, Portuguese, or both) and link the issue (`Closes #N`).
 6. Wait for CI (backend + frontend) and maintainer review.
 7. Questions and ideas: use GitHub Discussions.
 
@@ -208,7 +208,7 @@ docs/documentation-update
 - `CODE_OF_CONDUCT.md`: Contributor Covenant 2.1; conduct reports via the repository's private channel.
 - `SECURITY.md`: never report vulnerabilities in a public issue; use GitHub Security Advisories.
 - `CONTRIBUTING.md`: setup, standards, PR workflow, and new job source guide.
-- Issues and PRs use templates in `.github/`; never commit `.env` or `docs/` artifacts.
+- Issues and PRs use bilingual templates (EN / pt-BR) in `.github/`; never commit `.env` or `docs/` artifacts.
 
 ## Watchouts
 
