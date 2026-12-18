@@ -1,28 +1,32 @@
+<!-- Keep this document in sync with AGENTS.pt-BR.md. -->
+
 # AGENTS.md — JobScouter
 
-## Visão Geral
+**English** | [Português (pt-BR)](AGENTS.pt-BR.md)
 
-**JobScouter** é um sistema completo de coleta, filtragem e análise de vagas de emprego com IA.
-Arquitetura: `Scrapers → Ingestion → Filtros → IA (Gemini) → API → Dashboard (Next.js)`.
+## Overview
+
+**JobScouter** is an end-to-end system for collecting, filtering, and analyzing job postings with AI.
+Architecture: `Scrapers → Ingestion → Filters → AI (Gemini) → API → Dashboard (Next.js)`.
 
 ## Tech Stack
 
 - **Backend**: Python 3.11+, FastAPI, SQLModel (SQLAlchemy 2.0), Alembic, Ruff, pytest + pytest-asyncio
 - **Frontend**: Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, shadcn + lucide-react
 - **Database**: PostgreSQL 16
-- **Proxy**: NGINX 1.27 (roteamento unificado frontend + API + docs)
+- **Proxy**: NGINX 1.27 (unified routing for frontend + API + docs)
 
 ## Dev Commands
 
 ```bash
-# Full stack (recomendado)
-cp .env.example .env  # edite credenciais
+# Full stack (recommended)
+cp .env.example .env  # edit credentials
 docker compose up -d --build
 
 # Backend only
-make install     # instala deps (bootstrap.sh --install-only)
-make prepare     # setup completo do backend (venv + db + migrations)
-make run-back    # bootstrap + API (uvicorn em :8000)
+make install     # install deps (bootstrap.sh --install-only)
+make prepare     # full backend setup (venv + db + migrations)
+make run-back    # bootstrap + API (uvicorn on :8000)
 
 # Frontend only
 make install-front
@@ -36,80 +40,80 @@ make run-dev
 make down        # docker compose down
 ```
 
-### Qualidade de Código
+### Code Quality
 
 ```bash
 make lint        # ruff check --fix + format (src, tests)
-make lint-check  # ruff check + format --check, sem alterar arquivos (CI)
-make test        # pytest (use ARGS='caminho' para testes específicos)
+make lint-check  # ruff check + format --check, without modifying files (CI)
+make test        # pytest (use ARGS='path' for specific tests)
 make lint-front  # eslint (frontend)
-make test-front  # placeholder atual: testes frontend ainda não configurados
+make test-front  # current placeholder: frontend tests not configured yet
 make check       # lint-check + test + lint-front + test-front
 ```
 
-### Logs e Acesso a Containers
+### Logs & Container Access
 
 ```bash
-make logs       # todos os logs do compose
-make logs-back  # logs do backend
-make logs-front # logs do frontend
-make logs-nginx # logs do nginx
-make sh-back    # shell no backend
-make sh-front   # shell no frontend
-make sh-db      # shell no banco
+make logs       # all compose logs
+make logs-back  # backend logs
+make logs-front # frontend logs
+make logs-nginx # nginx logs
+make sh-back    # shell in backend
+make sh-front   # shell in frontend
+make sh-db      # shell in database
 ```
 
 ## CLI Tools
 
 ```bash
-# Ingestão
+# Ingestion
 jobscouter-ingest --source all --limit 20
 jobscouter-ingest --source remoteok --keyword django --limit 10
-jobscouter-ingest --continuous  # modo recorrente com controle de ciclos
+jobscouter-ingest --continuous  # recurring mode with cycle control
 
-# Análise
+# Analysis
 jobscouter-analyze --limit 20
 ```
 
 ## Source Structure
 
 - `src/jobscouter/` — Python package root
-  - `api/` — FastAPI app (`main.py`), dependências DI (`deps.py`), rotas (`routes/`)
-  - `core/` — Configuração, logging, utilitários
-  - `db/` — Modelos SQLModel e sessões
+  - `api/` — FastAPI app (`main.py`), DI dependencies (`deps.py`), routes (`routes/`)
+  - `core/` — Configuration, logging, utilities
+  - `db/` — SQLModel models and sessions
   - `scrapers/` — BaseScraper, RemoteOKScraper, RemotarScraper
   - `services/` — JobIngestionService, JobFilterService, AIAnalyzerService, ProfileEnricher
-  - `schemas/` — Schemas Pydantic
-  - `main.py` — CLI de ingestão (entry point: `jobscouter-ingest`)
-  - `analyze_main.py` — CLI de análise (entry point: `jobscouter-analyze`)
-- `web/` — Next.js frontend (App Router, src/structure)
-- `alembic/` — Migrações do banco
-- `tests/` — Testes do backend (pytest)
-- `filters.yaml` — Configuração de filtros (keywords include/exclude)
-- `docs/` — Artefatos locais de planejamento (não versionados; não commitar)
+  - `schemas/` — Pydantic schemas
+  - `main.py` — Ingestion CLI (entry point: `jobscouter-ingest`)
+  - `analyze_main.py` — Analysis CLI (entry point: `jobscouter-analyze`)
+- `web/` — Next.js frontend (App Router, src/ structure)
+- `alembic/` — Database migrations
+- `tests/` — Backend tests (pytest)
+- `filters.yaml` — Filter configuration (include/exclude keywords)
+- `docs/` — Local planning artifacts (untracked; never commit)
 
 ## API Endpoints
 
-| Método | Path | Descrição |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/jobs` | Listagem com paginação (`page`, `size`, `status`, `min_score`) |
-| `POST` | `/api/v1/control/sync/ingest` | Trigger de ingestão |
-| `POST` | `/api/v1/control/sync/analyze` | Trigger de análise |
-| `GET` | `/api/v1/config` | Obter config de filtros |
-| `PATCH` | `/api/v1/config` | Atualizar config de filtros |
+| `GET` | `/api/v1/jobs` | Paginated listing (`page`, `size`, `status`, `min_score`) |
+| `POST` | `/api/v1/control/sync/ingest` | Trigger ingestion |
+| `POST` | `/api/v1/control/sync/analyze` | Trigger analysis |
+| `GET` | `/api/v1/config` | Get filter config |
+| `PATCH` | `/api/v1/config` | Update filter config |
 
-**Serviços expostos (deploy Docker):**
+**Exposed services (Docker deploy):**
 - Dashboard: `http://localhost/`
 - API: `http://localhost/api/v1`
-- Swagger Docs: `http://localhost/docs` (desabilitado em `APP_ENV=production`)
+- Swagger Docs: `http://localhost/docs` (disabled when `APP_ENV=production`)
 
 ## Environment Variables
 
-- `.env` na raiz (nunca commitar — usar `.env.example`)
-- **Obrigatória no compose**: `POSTGRES_PASSWORD` (o compose falha sem ela)
-- **Opcional**: `GEMINI_API_KEY` (sem ela, análise IA e expansão de termos são desativadas)
-- **Importantes**: `DATABASE_URL` (local), `DATABASE_URL_DOCKER` (compose), `APP_ENV`, `NEXT_PUBLIC_API_BASE_PATH`
-- Ver `.env.example` para lista completa com defaults
+- `.env` at repository root (never commit — use `.env.example`)
+- **Required in Compose**: `POSTGRES_PASSWORD` (Compose fails without it)
+- **Optional**: `GEMINI_API_KEY` (without it, AI analysis and term expansion are disabled)
+- **Important**: `DATABASE_URL` (local), `DATABASE_URL_DOCKER` (Compose), `APP_ENV`, `NEXT_PUBLIC_API_BASE_PATH`
+- See `.env.example` for the complete list with defaults
 
 ## Job Status Flow
 
@@ -117,76 +121,99 @@ jobscouter-analyze --limit 20
 pending → ready_for_ai | discarded → analyzed
 ```
 
-- `pending` — sem match de include/exclude
-- `ready_for_ai` — passou no filtro estático, aguarda IA
-- `discarded` — vetada por palavra excluída
-- `analyzed` — análise IA concluída (com score Gemini)
+- `pending` — no include/exclude match
+- `ready_for_ai` — passed static filter, waiting for AI
+- `discarded` — rejected by excluded keyword
+- `analyzed` — AI analysis complete (with Gemini score)
 
 ## Important Quirks
 
-- **pytest**: `pythonpath = ["src"]` em pyproject.toml — imports são `jobscouter.*`, nunca `src.jobscouter.*`
-- **Ruff**: line-length = 100, alvos `src` e `tests`
-- **`APP_ENV=production`**: desabilita `/docs`, instala pacotes non-editable
-- **`make test-front`**: executa o placeholder atual do frontend; testes ainda não configurados
+- **pytest**: `pythonpath = ["src"]` in `pyproject.toml` — imports are `jobscouter.*`, never `src.jobscouter.*`
+- **Ruff**: `line-length = 100`, targets `src` and `tests`
+- **`APP_ENV=production`**: disables `/docs`, installs non-editable packages
+- **`make test-front`**: runs the current frontend placeholder; tests not configured yet
 - **Backend entrypoint**: `jobscouter.api.main:app`
-- **Frontend env vars**: `NEXT_PUBLIC_*` são build-time; mudança exige rebuild
-- **Docker Compose**: container names são `jobscouter-backend`, `jobscouter-frontend`, `jobscouter-db`, `jobscouter-nginx`
-- **NGINX**: proxy reverso unifica tudo em `localhost` (frontend raiz, API em `/api/v1`, docs em `/docs`)
+- **Frontend env vars**: `NEXT_PUBLIC_*` are build-time; changes require rebuild
+- **Docker Compose**: container names are `jobscouter-backend`, `jobscouter-frontend`, `jobscouter-db`, `jobscouter-nginx`
+- **NGINX**: reverse proxy unifies everything on `localhost` (frontend at `/`, API at `/api/v1`, docs at `/docs`)
+
+## Bilingual Documentation
+
+Public and agent documentation uses **English as the primary language** (`<DOC>.md`) and **Portuguese (pt-BR) as secondary** (`<DOC>.pt-BR.md`) in the same directory.
+
+Covered pairs:
+- `README.md` ↔ `README.pt-BR.md`
+- `CONTRIBUTING.md` ↔ `CONTRIBUTING.pt-BR.md`
+- `CODE_OF_CONDUCT.md` ↔ `CODE_OF_CONDUCT.pt-BR.md`
+- `SECURITY.md` ↔ `SECURITY.pt-BR.md`
+- `AGENTS.md` ↔ `AGENTS.pt-BR.md`
+- `QWEN.md` ↔ `QWEN.pt-BR.md`
+- `web/README.md` ↔ `web/README.pt-BR.md`
+
+Rules:
+1. **Sync comment on line 1**:
+   - In `<DOC>.md`: `<!-- Keep this document in sync with <DOC>.pt-BR.md. -->`
+   - In `<DOC>.pt-BR.md`: `<!-- Mantenha este documento em sincronia com <DOC>.md. -->`
+2. **Language switch right below the `#` title**:
+   - In `<DOC>.md`: `**English** | [Português (pt-BR)](<DOC>.pt-BR.md)`
+   - In `<DOC>.pt-BR.md`: `[English](<DOC>.md) | **Português (pt-BR)**`
+3. **Same-language navigation**: internal links between covered docs must stay in the current language (`*.md` links to `*.md`; `*.pt-BR.md` links to `*.pt-BR.md`).
+4. **Update in pairs**: any change to public behavior, rules, or covered docs must update both `<DOC>.md` and `<DOC>.pt-BR.md` together.
 
 ## Commit Style
 
 Conventional Commits: `type(scope): description`
 
-Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
+Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
 
 ### Branch Naming
 
 ```
-feat/nome-curto-da-mudanca
-fix/descricao-curta-do-bug
-docs/ajuste-documentacao
+feat/short-change-name
+fix/short-bug-description
+docs/documentation-update
 ```
 
-## Fluxo de Contribuição
+## Contribution Workflow
 
-1. Leia `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` e `SECURITY.md` antes de abrir uma issue ou PR.
-2. Para mudanças de código, crie uma branch a partir de `main` e mantenha o escopo pequeno.
-3. Prefira issues com o label `good first issue` para a primeira contribuição.
-4. Para uma nova fonte de vagas, siga o passo a passo em `CONTRIBUTING.md` e abra a issue com o template **Nova fonte de vagas**.
-5. Abra o PR usando `.github/pull_request_template.md` e vincule a issue (`Closes #N`).
-6. Aguarde o CI (backend + frontend) e a revisão de um mantenedor.
-7. Dúvidas e ideias: use GitHub Discussions.
+1. Read `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `SECURITY.md` before opening an issue or PR.
+2. For code changes, create a branch from `main` and keep scope small.
+3. Prefer issues with the `good first issue` label for your first contribution.
+4. For a new job source, follow the step-by-step guide in `CONTRIBUTING.md` and open an issue with the **New job source** (*Nova fonte de vagas*) template.
+5. Open a PR using `.github/pull_request_template.md` and link the issue (`Closes #N`).
+6. Wait for CI (backend + frontend) and maintainer review.
+7. Questions and ideas: use GitHub Discussions.
 
 ### Definition of Done
 
-- [ ] O comportamento novo ou alterado tem teste (ou justificativa explícita no PR).
-- [ ] `make lint-check` e `make test` passam; `make lint-front` passa quando houver mudança no frontend.
-- [ ] Nenhum segredo, `.env` ou artefato de `docs/` foi commitado.
-- [ ] README/CONTRIBUTING atualizados quando o comportamento público mudar.
+- [ ] New or changed behavior has tests (or explicit justification in the PR).
+- [ ] `make lint-check` and `make test` pass; `make lint-front` passes when frontend files change.
+- [ ] No secrets, `.env`, or `docs/` artifacts were committed.
+- [ ] Bilingual documentation pairs (`<DOC>.md` and `<DOC>.pt-BR.md`) are updated together whenever public behavior or covered docs change, preserving the sync comment, language switch, and same-language links.
 
 ## Branch Protection
 
-`main` protegida via GitHub Rulesets:
-- Push direto bloqueado; toda mudança entra por PR.
-- 1 aprovação obrigatória para contribuidores externos.
-- Aprovações são descartadas a cada push; o último push precisa de aprovação.
-- Checks obrigatórios: `Backend (pytest)` e `Frontend (npm test)`.
-- A branch precisa estar atualizada com a `main` antes do merge.
-- Threads de revisão precisam ser resolvidas.
-- Mantenedores com role admin têm bypass apenas para merge de PR (nunca para push direto).
-- Force push e deleção da `main` bloqueados.
+`main` is protected via GitHub Rulesets:
+- Direct pushes blocked; all changes go through PRs.
+- 1 required approval for external contributors.
+- Approvals are dismissed on each push; the latest push requires approval.
+- Required checks: `Backend (pytest)` and `Frontend (npm test)`.
+- Branch must be up to date with `main` before merging.
+- Review threads must be resolved.
+- Maintainers with admin role have bypass only for PR merges (never for direct pushes).
+- Force push and deletion of `main` are blocked.
 
-## Regras de Comunidade
+## Community Rules
 
-- `CODE_OF_CONDUCT.md`: Contributor Covenant 2.1; relatos de conduta pelo canal privado do repositório.
-- `SECURITY.md`: vulnerabilidades nunca em issue pública; use GitHub Security Advisories.
-- `CONTRIBUTING.md`: setup, padrões, fluxo de PR e guia de nova fonte de vagas.
-- Issues e PRs usam templates em `.github/`; não commitar `.env` nem artefatos de `docs/`.
+- `CODE_OF_CONDUCT.md`: Contributor Covenant 2.1; conduct reports via the repository's private channel.
+- `SECURITY.md`: never report vulnerabilities in a public issue; use GitHub Security Advisories.
+- `CONTRIBUTING.md`: setup, standards, PR workflow, and new job source guide.
+- Issues and PRs use templates in `.github/`; never commit `.env` or `docs/` artifacts.
 
-## Pontos de Atenção
+## Watchouts
 
-1. **Segredos**: nunca commitar `.env`. Usar `.env.example` com placeholders.
-2. **Tests frontend**: `make test-front` pode ser placeholder — verificar `web/Makefile`.
-3. **Filtros**: `filters.yaml` controla termos de busca e keywords de exclusão/inclusão.
-4. **Modo contínuo**: `jobscouter-ingest --continuous` para ingestão recorrente.
-5. **Produção**: `APP_ENV=production` desabilita docs e instala pacotes non-editable.
+1. **Secrets**: never commit `.env`. Use `.env.example` with placeholders.
+2. **Frontend tests**: `make test-front` may be a placeholder — check `web/Makefile`.
+3. **Filters**: `filters.yaml` controls search terms and include/exclude keywords.
+4. **Continuous mode**: `jobscouter-ingest --continuous` for recurring ingestion.
+5. **Production**: `APP_ENV=production` disables docs and installs non-editable packages.

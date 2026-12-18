@@ -1,43 +1,47 @@
+<!-- Keep this document in sync with README.pt-BR.md. -->
+
 # JobScouter Web
 
-Frontend do JobScouter construído com Next.js (App Router) para visualizar vagas, acionar sincronizações e acompanhar análise por IA.
+**English** | [Português (pt-BR)](README.pt-BR.md)
 
-## Requisitos
+JobScouter frontend built with Next.js (App Router) to browse jobs, trigger sync runs, and follow AI analysis.
+
+## Requirements
 
 - Node.js LTS
-- API do JobScouter disponível (local ou via Docker Compose)
+- JobScouter API available (locally or via Docker Compose)
 
-## Configuração
+## Configuration
 
-Variáveis de ambiente usadas pelo frontend:
+Environment variables used by the frontend:
 
 - `NEXT_PUBLIC_API_BASE_PATH` (default: `/api/v1`)
-- `NEXT_PUBLIC_API_BASE_URL` (opcional, útil para desenvolvimento sem proxy)
+- `NEXT_PUBLIC_API_BASE_URL` (optional, useful for local development without proxy)
 
-Exemplo de `.env.local`:
+Example `.env.local`:
 
 ```bash
 NEXT_PUBLIC_API_BASE_PATH=/api/v1
 # NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ```
 
-## Desenvolvimento
+## Development
 
 ```bash
 npm install
 npm run dev
 ```
 
-Aplicação disponível em `http://localhost:3000`.
+Application available at `http://localhost:3000`.
 
-## Paginacao no Dashboard
+## Dashboard Pagination
 
-A lista de vagas usa paginação de backend (`GET /jobs?page=&size=`) e sincroniza com a URL.
+The job list uses backend pagination (`GET /jobs?page=&size=`) and syncs with the URL.
 
-- A página atual é controlada por query param, exemplo: `/?page=2`.
-- Navegar na paginação atualiza a URL e dispara novo fetch.
-- O loading é exibido durante troca de página para sinalizar atualização.
-- O contrato esperado da API é:
+- The current page is controlled by query param, e.g. `/?page=2`.
+- Navigating pages updates the URL and triggers a new fetch.
+- Loading state is shown while switching pages to signal an update.
+- Expected API contract:
 
 ```json
 {
@@ -48,24 +52,24 @@ A lista de vagas usa paginação de backend (`GET /jobs?page=&size=`) e sincroni
 }
 ```
 
-## Streaming de atividade (SSE)
+## Activity streaming (SSE)
 
-O endpoint `GET /api/v1/control/stream` abre uma conexão Server-Sent Events com a atividade da API. Ele é desabilitado quando `APP_ENV` é `production` ou `prod` (responde 403) e permanece disponível nos demais ambientes (default `development`).
+The `GET /api/v1/control/stream` endpoint opens a Server-Sent Events connection with API activity. It is disabled when `APP_ENV` is `production` or `prod` (returns 403) and remains available in other environments (default `development`).
 
-Eventos emitidos:
+Emitted events:
 
-- `log`: novas linhas do log da aplicação, com redaction de segredos.
-- `tasks`: snapshot do estado das tasks em background (`ingest`, `analyze`, `cleanup`).
+- `log`: new application log lines, with secret redaction.
+- `tasks`: snapshot of background task state (`ingest`, `analyze`, `cleanup`).
 
 ```bash
 curl -N http://localhost/api/v1/control/stream
 ```
 
-O painel `ActivityPanel` consome o stream; o hook `useTaskStream` mantém no máximo 500 linhas em memória.
+The `ActivityPanel` component consumes the stream; the `useTaskStream` hook keeps at most 500 lines in memory.
 
-A resposta usa os headers `Cache-Control: no-cache, no-transform` e `X-Accel-Buffering: no` para evitar buffering em proxies.
+The response uses `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` headers to prevent proxy buffering.
 
-## Scripts úteis
+## Useful scripts
 
 ```bash
 npm run lint

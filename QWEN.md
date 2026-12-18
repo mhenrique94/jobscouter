@@ -1,101 +1,105 @@
+<!-- Keep this document in sync with QWEN.pt-BR.md. -->
+
 # QWEN.md — JobScouter
 
-> Este documento é um resumo legado. A fonte canônica de instruções para agentes é o [AGENTS.md](./AGENTS.md); prefira-o e mantenha os dois alinhados.
+**English** | [Português (pt-BR)](QWEN.pt-BR.md)
 
-## Visao Geral
+> This document is a legacy summary. The canonical source of instructions for agents is [AGENTS.md](./AGENTS.md); prefer it and keep both aligned.
 
-**JobScouter** é um sistema completo de coleta, filtragem e análise de vagas de emprego com IA. O projeto resolve o problema de buscar vagas em múltiplas fontes, reduzir ruído de dados e transformar volume em decisão.
+## Overview
 
-### Componentes Principais
+**JobScouter** is a complete system for collecting, filtering, and analyzing job postings with AI. The project solves the problem of searching jobs across multiple sources, reducing data noise, and turning volume into decisions.
 
-| Componente | Tecnologia | Descrição |
+### Main Components
+
+| Component | Technology | Description |
 |---|---|---|
-| **Backend (Ingestion + API)** | Python 3.11+, FastAPI, SQLModel | Scrapers extensíveis, filtros estáticos, análise IA (Gemini), API REST |
-| **Frontend (Dashboard)** | Next.js 15, React 19, Tailwind CSS 4, TypeScript | Dashboard para visualizar vagas, acionar sincronizações e acompanhar análise |
-| **Database** | PostgreSQL 16 | Persistência das vagas e configurações |
-| **Proxy Reverso** | NGINX 1.27 | Roteamento unificado (frontend + API + docs) |
+| **Backend (Ingestion + API)** | Python 3.11+, FastAPI, SQLModel | Extensible scrapers, static filters, AI analysis (Gemini), REST API |
+| **Frontend (Dashboard)** | Next.js 15, React 19, Tailwind CSS 4, TypeScript | Dashboard to view jobs, trigger syncs, and track analysis |
+| **Database** | PostgreSQL 16 | Persistence for jobs and settings |
+| **Reverse Proxy** | NGINX 1.27 | Unified routing (frontend + API + docs) |
 
-### Arquitetura — Fluxo de Dados
+### Architecture — Data Flow
 
 ```
-Ingestao (Scrapers) -> deduplica vagas por fonte/URL
+Ingestion (Scrapers) -> deduplicates jobs by source/URL
        ↓
-Analise (Filter + IA) -> filtros estaticos + score por Gemini
+Analysis (Filter + AI) -> static filters + Gemini score
        ↓
-API Service (FastAPI) -> expoe consulta e triggers de sincronizacao
+API Service (FastAPI) -> exposes queries and sync triggers
        ↓
-Dashboard (Next.js) -> interface para visualizar e gerenciar oportunidades
+Dashboard (Next.js) -> UI to view and manage opportunities
 ```
 
-### Scrapers Disponíveis
+### Available Scrapers
 
-- **RemoteOKScraper** — conector para RemoteOK API
-- **RemotarScraper** — conector para Remotar (Brasil)
-- **BaseScraper** — contrato base para novas fontes
+- **RemoteOKScraper** — connector for RemoteOK API
+- **RemotarScraper** — connector for Remotar (Brazil)
+- **BaseScraper** — base contract for new sources
 
-### Serviços Core
+### Core Services
 
-- **JobIngestionService** — persistência idempotente de vagas
-- **JobFilterService** — filtros por palavras-chave (include/exclude)
-- **AIAnalyzerService** — compatibilidade e scoring por IA (Gemini)
-- **ProfileEnricher** — expansão de perfil de busca via IA
+- **JobIngestionService** — idempotent job persistence
+- **JobFilterService** — keyword filters (include/exclude)
+- **AIAnalyzerService** — AI compatibility and scoring (Gemini)
+- **ProfileEnricher** — AI-powered search profile expansion
 
-## Estrutura de Diretórios
+## Directory Structure
 
 ```
 jobscouter/
-├── src/jobscouter/       # Código Python do backend
-│   ├── api/              # FastAPI app e rotas
-│   │   ├── main.py       # App FastAPI principal
-│   │   ├── deps.py       # Dependencias de DI
-│   │   └── routes/       # Endpoints da API
-│   ├── core/             # Configuracao, logging, utilitarios
-│   ├── db/               # Modelos SQLModel e sessoes
+├── src/jobscouter/       # Backend Python code
+│   ├── api/              # FastAPI app and routes
+│   │   ├── main.py       # Main FastAPI app
+│   │   ├── deps.py       # DI dependencies
+│   │   └── routes/       # API endpoints
+│   ├── core/             # Config, logging, utilities
+│   ├── db/               # SQLModel models and sessions
 │   ├── scrapers/         # Scrapers (base, remoteok, remotar)
 │   ├── services/         # Ingestion, filter, analyzer, profile_enricher
-│   ├── schemas/          # Schemas Pydantic
-│   ├── main.py           # CLI de ingestao (jobscouter-ingest)
-│   └── analyze_main.py   # CLI de analise (jobscouter-analyze)
-├── web/                  # Frontend Next.js
-│   ├── src/              # Componentes, paginas, hooks
+│   ├── schemas/          # Pydantic schemas
+│   ├── main.py           # Ingestion CLI (jobscouter-ingest)
+│   └── analyze_main.py   # Analysis CLI (jobscouter-analyze)
+├── web/                  # Next.js frontend
+│   ├── src/              # Components, pages, hooks
 │   ├── package.json
 │   └── ...
-├── alembic/              # Migracoes do banco
-├── filters.yaml          # Configuracao de filtros (keywords)
-├── docker-compose.yml    # Stack completa (db + backend + frontend + nginx)
-├── Dockerfile            # Imagem do backend
-├── nginx.conf            # Configuracao do proxy NGINX
-├── Makefile              # Comandos de desenvolvimento
-├── bootstrap.sh          # Setup do backend (venv + db + migrations + uvicorn)
-├── bootstrap-web.sh      # Setup do frontend
-└── dev-full.sh           # Modo dev completo (backend + frontend locais)
+├── alembic/              # Database migrations
+├── filters.yaml          # Filter configuration (keywords)
+├── docker-compose.yml    # Full stack (db + backend + frontend + nginx)
+├── Dockerfile            # Backend image
+├── nginx.conf            # NGINX proxy configuration
+├── Makefile              # Development commands
+├── bootstrap.sh          # Backend setup (venv + db + migrations + uvicorn)
+├── bootstrap-web.sh      # Frontend setup
+└── dev-full.sh           # Full dev mode (local backend + frontend)
 ```
 
-## Comandos Essenciais
+## Essential Commands
 
-### Deploy Unificado (Recomendado)
+### Unified Deploy (Recommended)
 
 ```bash
 cp .env.example .env
-# Edite .env com suas credenciais (GEMINI_API_KEY, POSTGRES_PASSWORD)
+# Edit .env with your credentials (GEMINI_API_KEY, POSTGRES_PASSWORD)
 docker compose up -d --build
 ```
 
-Servicos disponíveis:
+Available services:
 - **Dashboard**: `http://localhost/`
 - **API**: `http://localhost/api/v1`
 - **Swagger Docs**: `http://localhost/docs`
 
-### Desenvolvimento Local (sem Docker Compose completo)
+### Local Development (without full Docker Compose)
 
 ```bash
-make run-back   # apenas backend (bootstrap + API)
-make run-front  # apenas frontend
-make run-dev    # backend + frontend locais (db via compose)
-make down       # derruba servicos do compose
+make run-back   # backend only (bootstrap + API)
+make run-front  # frontend only
+make run-dev    # local backend + frontend (db via compose)
+make down       # stop compose services
 ```
 
-### Qualidade de Código
+### Code Quality
 
 ```bash
 make lint       # ruff check + format (backend)
@@ -104,19 +108,19 @@ make lint-front # eslint (frontend)
 make test-front # placeholder (frontend)
 ```
 
-### Logs e Acesso a Containers
+### Logs & Container Access
 
 ```bash
-make logs       # todos os logs
-make logs-back  # logs do backend
-make logs-front # logs do frontend
-make logs-nginx # logs do nginx
-make sh-back    # shell no backend
-make sh-front   # shell no frontend
-make sh-db      # shell no banco
+make logs       # all logs
+make logs-back  # backend logs
+make logs-front # frontend logs
+make logs-nginx # nginx logs
+make sh-back    # shell in backend
+make sh-front   # shell in frontend
+make sh-db      # shell in database
 ```
 
-### CLIs de Ingestão e Análise (Modo Standalone)
+### Ingestion & Analysis CLIs (Standalone Mode)
 
 ```bash
 jobscouter-ingest --source all --limit 20
@@ -124,82 +128,82 @@ jobscouter-ingest --source remoteok --keyword django --limit 10
 jobscouter-analyze --limit 20
 ```
 
-## Variaveis de Ambiente
+## Environment Variables
 
-| Variavel | Obrigatoria | Default | Uso |
+| Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `APP_ENV` | Não | `development` | Ambiente; `production` desabilita `/docs` |
-| `DATABASE_URL` | Sim | `postgresql+psycopg://postgres:postgres@localhost:5432/jobscouter` | URL do banco |
-| `GEMINI_API_KEY` | Sim (para IA) | - | Chave Gemini |
-| `POSTGRES_PASSWORD` | Sim | - | Senha do PostgreSQL |
-| `NEXT_PUBLIC_API_BASE_PATH` | Não | `/api/v1` | Base relativa da API no frontend |
+| `APP_ENV` | No | `development` | Environment; `production` disables `/docs` |
+| `DATABASE_URL` | Yes | `postgresql+psycopg://postgres:postgres@localhost:5432/jobscouter` | Database URL |
+| `GEMINI_API_KEY` | Yes (for AI) | - | Gemini API key |
+| `POSTGRES_PASSWORD` | Yes | - | PostgreSQL password |
+| `NEXT_PUBLIC_API_BASE_PATH` | No | `/api/v1` | Relative API base path in frontend |
 
-Veja `.env.example` para lista completa.
+See `.env.example` for the full list.
 
 ## API Endpoints
 
-| Metodo | Path | Descrição |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/jobs` | Listagem de vagas com paginacao (`page`, `size`, `status`, `min_score`) |
-| `POST` | `/api/v1/control/sync/ingest` | Trigger de ingestao |
-| `POST` | `/api/v1/control/sync/analyze` | Trigger de analise |
-| `GET` | `/api/v1/config` | Obter config de filtros |
-| `PATCH` | `/api/v1/config` | Atualizar config de filtros |
+| `GET` | `/api/v1/jobs` | Paginated job listing (`page`, `size`, `status`, `min_score`) |
+| `POST` | `/api/v1/control/sync/ingest` | Trigger ingestion |
+| `POST` | `/api/v1/control/sync/analyze` | Trigger analysis |
+| `GET` | `/api/v1/config` | Get filter config |
+| `PATCH` | `/api/v1/config` | Update filter config |
 
-### Status de Vagas
+### Job Statuses
 
-- `pending` — sem match de include/exclude
-- `ready_for_ai` — passou no filtro, segue para IA
-- `discarded` — vetada por palavra excluida
-- `analyzed` — analise concluida
+- `pending` — no include/exclude match
+- `ready_for_ai` — passed filter, queued for AI
+- `discarded` — rejected by excluded keyword
+- `analyzed` — analysis complete
 
-## Convenções de Desenvolvimento
+## Development Conventions
 
 ### Commits
 
-Projeto usa **Conventional Commits**:
+The project uses **Conventional Commits**:
 
 ```
-type(scope): descricao curta
+type(scope): short description
 ```
 
-Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
+Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
 
 ### Branch Naming
 
 ```
-feat/nome-curto-da-mudanca
-fix/descricao-curta-do-bug
-docs/ajuste-documentacao
+feat/short-change-name
+fix/short-bug-description
+docs/documentation-update
 ```
 
 ### Python
 
 - Linter/formatter: **Ruff** (`line-length = 100`)
-- Testes: **pytest** com **pytest-asyncio** (modo auto)
+- Tests: **pytest** with **pytest-asyncio** (auto mode)
 - ORM: **SQLModel** (SQLAlchemy 2.0)
-- Migracoes: **Alembic**
+- Migrations: **Alembic**
 
 ### Frontend
 
-- **Next.js 15** com App Router
-- **TypeScript** strict
+- **Next.js 15** with App Router
+- Strict **TypeScript**
 - **Tailwind CSS 4**
-- **shadcn** + **lucide-react** para componentes
-- **ESLint** com `eslint-config-next`
+- **shadcn** + **lucide-react** for components
+- **ESLint** with `eslint-config-next`
 
-### Protecao da Branch Main
+### Main Branch Protection
 
-Branch `main` protegida via GitHub Rulesets:
-- Push direto bloqueado
-- PR obrigatorio
-- CI deve estar verde (backend + frontend tests)
-- Require linear history (opcional)
+`main` branch protected via GitHub Rulesets:
+- Direct pushes blocked
+- PR required
+- CI must be green (backend + frontend tests)
+- Require linear history (optional)
 
-## Pontos de Atenção
+## Watchouts
 
-1. **Segredos**: nunca commitar `.env`. Usar apenas placeholders em `.env.example`.
-2. **Tests frontend**: atualmente `make test-front` é um placeholder — testes frontend ainda não estão configurados.
-3. **Filtros**: `filters.yaml` controla termos de busca e keywords de exclusão/inclusão.
-4. **Modo contínuo**: `jobscouter-ingest --continuous` permite ingestão recorrente com controle de ciclos.
-5. **Produção**: definir `APP_ENV=production` desabilita endpoints de documentação e instala pacotes em modo não-editável.
+1. **Secrets**: never commit `.env`. Use only placeholders in `.env.example`.
+2. **Frontend tests**: `make test-front` is currently a placeholder — frontend tests are not configured yet.
+3. **Filters**: `filters.yaml` controls search terms and include/exclude keywords.
+4. **Continuous mode**: `jobscouter-ingest --continuous` enables recurring ingestion with cycle control.
+5. **Production**: setting `APP_ENV=production` disables documentation endpoints and installs packages in non-editable mode.
