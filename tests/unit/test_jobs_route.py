@@ -320,7 +320,7 @@ def test_list_jobs_validates_page_and_size() -> None:
     assert size_high_response.status_code == 422
 
 
-@pytest.mark.parametrize("source", ["remoteok", "REMOTEOK"])
+@pytest.mark.parametrize("source", ["remoteok", "REMOTEOK", " RemoteOK "])
 def test_list_jobs_filters_by_source(source: str) -> None:
     engine = create_engine(
         "sqlite://",
@@ -380,3 +380,87 @@ def test_list_jobs_source_with_other_filters(params, expected_titles) -> None:
     payload = response.json()
     assert payload["total"] == len(expected_titles)
     assert [item["title"] for item in payload["items"]] == expected_titles
+
+
+def test_list_jobs_filters_by_multiple_sources() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    _seed_custom_jobs(engine)
+
+    with Session(engine) as session:
+        session.add(
+            Job(
+                title="Other Source Job",
+                company="Acme",
+                url="https://example.com/other/1",
+                source="other",
+            )
+        )
+        session.commit()
+
+    client = TestClient(_build_app(engine))
+
+    response = client.get(
+        "/api/v1/jobs",
+        params=[("source", "remoteok"), ("source", "remotar")],
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 6
+    assert len(payload["items"]) == 6
+    assert {item["source"] for item in payload["items"]} == {
+        "remoteok",
+        "remotar",
+    }
+
+
+def test_list_jobs_source_filter_with_pagination() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    _seed_custom_jobs(engine)
+
+    client = TestClient(_build_app(engine))
+
+    response = client.get(
+        "/api/v1/jobs",
+        params={"source": "remoteok", "page": 2, "size": 2},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["total"] == 3
+    assert payload["page"] == 2
+    assert payload["size"] == 2
+    assert len(payload["items"]) == 1
+    assert payload["items"][0]["source"] == "remoteok"
+    assert payload["items"][0]["title"] == "Pending Review"
+
+
+@pytest.mark.parametrize("source", ["", "   "])
+def test_list_jobs_ignores_empty_source(source: str) -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    _seed_custom_jobs(engine)
+
+    client = TestClient(_build_app(engine))
+
+    response = client.get("/api/v1/jobs", params={"source": source})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 6
+    assert len(payload["items"]) == 6

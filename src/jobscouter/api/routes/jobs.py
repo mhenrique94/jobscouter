@@ -73,7 +73,11 @@ def list_jobs(
     ),
     source: list[str] | None = Query(
         default=None,
-        description="Filtra vagas por uma ou mais fontes.",
+        description=(
+            "Filtra por uma ou mais fontes, sem distinguir maiusculas de minusculas. "
+            "Repita o parametro para combinar valores "
+            "(ex.: source=remoteok&source=remotar)."
+        ),
     ),
     page: int = Query(default=1, ge=1, description="Pagina atual (inicia em 1)."),
     size: int = Query(
@@ -110,8 +114,9 @@ def list_jobs(
         statement = statement.where(col(Job.ai_score) <= max_score)
 
     if source:
-        source_values = [value.lower() for value in source]
-        statement = statement.where(col(Job.source).in_(source_values))
+        source_values = [value.strip().lower() for value in source if value.strip()]
+        if source_values:
+            statement = statement.where(col(Job.source).in_(source_values))
 
     total = session.scalar(sa_select(func.count()).select_from(statement.subquery())) or 0
 
