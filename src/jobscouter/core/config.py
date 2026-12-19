@@ -23,6 +23,7 @@ class Settings:
     gemini_api_key: str
     gemini_model: str
     gemini_retry_delay_seconds: float
+    request_max_retries: int = 3
     app_env: str = "development"
 
     @property
@@ -46,6 +47,7 @@ class Settings:
             gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
             gemini_model=os.getenv("GEMINI_MODEL", "models/gemini-2.5-flash-lite"),
             gemini_retry_delay_seconds=float(os.getenv("GEMINI_RETRY_DELAY_SECONDS", "1.5")),
+            request_max_retries=int(os.getenv("REQUEST_MAX_RETRIES", "3")),
         )
 
 

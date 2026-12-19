@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import stat
 from pathlib import Path
 from unittest.mock import patch
@@ -52,7 +53,7 @@ def test_read_log_lines_returns_empty_when_file_not_found() -> None:
 
 
 @pytest.mark.skipif(
-    __import__("os").getuid() == 0,
+    os.name == "nt" or (hasattr(os, "getuid") and os.getuid() == 0),
     reason="root ignora permissoes de arquivo",
 )
 def test_read_log_lines_returns_empty_on_permission_error(tmp_path: Path) -> None:
