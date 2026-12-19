@@ -2,7 +2,6 @@ from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import APIRouter
 
-
 router = APIRouter(tags=["health"])
 
 try:
@@ -10,8 +9,7 @@ try:
 except PackageNotFoundError:
     ver = "unknown"
 
+
 @router.get("/health")
 def health_get():
-    return{
-        "status": "ok",
-        "version": ver}
+    return {"status": "ok", "version": ver}
