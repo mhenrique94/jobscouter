@@ -1,0 +1,55 @@
+name: Community follow-up
+
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Apenas registrar ações planejadas, sem mutações"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  actions: read
+  checks: read
+  statuses: read
+
+concurrency:
+  group: community-followup
+  cancel-in-progress: false
+
+jobs:
+  followup:
+    name: Follow-up de PRs e issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      vars.COMMUNITY_FOLLOWUP_ENABLED == 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run community follow-up
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          MAINTAINERS: ${{ vars.MAINTAINERS }}
+        run: |
+          DRY_RUN="${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}"
+          if [ "$DRY_RUN" = "true" ]; then
+            python scripts/community_followup.py --dry-run
+          else
+            python scripts/community_followup.py
+          fi
