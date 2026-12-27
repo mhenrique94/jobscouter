@@ -3317,3 +3317,205 @@ def test_waiting_author_closed_marker_respects_new_author_activity():
     actions = decide_pr_actions(pr, ["mhenrique94"], NOW)
     assert kinds(actions) == ["remove_label"]
     assert actions[0].label == LABEL_WAITING_AUTHOR
+
+
+# --- Ajustes de revisão: validação, fallback, checks parciais e paginação GraphQL ---
+
+
+def test_normalize_maintainers_rejects_invalid_login():
+    assert normalize_maintainers("valid-user, other") == ("valid-user", "other")
+
+    with pytest.raises(ConfigError, match="MAINTAINERS"):
+        normalize_maintainers("valid, bad@login")
+
+    with pytest.raises(ConfigError, match="MAINTAINERS"):
+        load_config(
+            {
+                "GITHUB_TOKEN": "test-token",
+                "GITHUB_REPOSITORY": "acme/repo",
+                "MAINTAINERS": "-invalid",
+            }
+        )
+
+
+def test_waiting_author_missing_label_actor_is_not_human_fallback():
+    submitted = NOW - timedelta(days=14)
+    pr = make_pr(
+        reviews=(make_review(submitted_at=submitted),),
+        labels={
+            LABEL_WAITING_AUTHOR: LabelEvent(
+                label=LABEL_WAITING_AUTHOR,
+                labeled_at=NOW - timedelta(days=7),
+                actor="",
+            )
+        },
+    )
+    actions = decide_pr_actions(pr, ["mhenrique94"], NOW)
+    assert "close_pr" not in kinds(actions)
+    assert any(
+        a.kind == "comment" and format_marker("pr-author", "10", "reminded", NOW) in (a.body or "")
+        for a in actions
+    )
+
+
+def test_collector_marks_checks_unknown_when_rollup_errors_and_rejects_other_errors():
+    pr_node = default_pr_node()
+    routes = base_pr_rest_routes()
+
+    def rollup_error_handler(payload):
+        return {
+            "data": {"repository": {"pullRequest": pr_node}},
+            "errors": [
+                {
+                    "message": "Could not resolve to a CheckRun",
+                    "path": [
+                        "repository",
+                        "pullRequest",
+                        "commits",
+                        "nodes",
+                        0,
+                        "commit",
+                        "statusCheckRollup",
+                    ],
+                }
+            ],
+        }
+
+    client, _, _ = client_with_fixtures(rollup_error_handler, routes)
+    snapshot = client.get_pull_request(42)
+    assert snapshot.required_checks_green is None
+    assert snapshot.required_checks_completed_at is None
+
+    def labels_error_handler(payload):
+        return {
+            "data": {"repository": {"pullRequest": pr_node}},
+            "errors": [
+                {
+                    "message": "labels unavailable",
+                    "path": ["repository", "pullRequest", "labels"],
+                }
+            ],
+        }
+
+    client2, _, _ = client_with_fixtures(labels_error_handler, routes)
+    with pytest.raises(GraphQLError, match="labels unavailable"):
+        client2.get_pull_request(42)
+
+
+def test_collector_paginates_pr_graphql_connections():
+    def graphql_handler(payload):
+        variables = payload["variables"]
+        assert variables["number"] == 42
+        labels_cursor = variables.get("labelsCursor")
+        checks_cursor = variables.get("checksCursor")
+        label_nodes = (
+            [{"name": "waiting-author"}] if labels_cursor is None else [{"name": "do-not-close"}]
+        )
+        label_info = {
+            "hasNextPage": labels_cursor is None,
+            "endCursor": "labels-2" if labels_cursor is None else None,
+        }
+        if checks_cursor is None:
+            check_nodes = [
+                {
+                    "__typename": "CheckRun",
+                    "name": "ci",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "completedAt": iso(NOW - timedelta(hours=2)),
+                }
+            ]
+            checks_info = {"hasNextPage": True, "endCursor": "checks-2"}
+        else:
+            check_nodes = [
+                {
+                    "__typename": "CheckRun",
+                    "name": "lint",
+                    "status": "COMPLETED",
+                    "conclusion": "FAILURE",
+                    "completedAt": iso(NOW - timedelta(hours=1)),
+                }
+            ]
+            checks_info = {"hasNextPage": False, "endCursor": None}
+        node = default_pr_node(
+            labels={"nodes": label_nodes, "pageInfo": label_info},
+            commits={
+                "nodes": [
+                    {
+                        "commit": {
+                            "statusCheckRollup": {
+                                "contexts": {
+                                    "nodes": check_nodes,
+                                    "pageInfo": checks_info,
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+        )
+        return pr_graphql_payload(node)
+
+    routes = base_pr_rest_routes()
+    routes[("GET", "/repos/acme/repo/rules/branches/main")] = [
+        {
+            "type": "required_status_checks",
+            "parameters": {"required_status_checks": [{"context": "ci"}, {"context": "lint"}]},
+        }
+    ]
+    client, calls, _ = client_with_fixtures(graphql_handler, routes)
+    snapshot = client.get_pull_request(42)
+    assert set(snapshot.labels) == {"waiting-author", "do-not-close"}
+    assert snapshot.required_checks_green is False
+    graphql_calls = [json.loads(body) for _, _, _, body, _ in calls if body]
+    assert any(call["variables"].get("labelsCursor") == "labels-2" for call in graphql_calls)
+    assert any(call["variables"].get("checksCursor") == "checks-2" for call in graphql_calls)
+
+
+def test_collector_paginates_issue_assignees_connection():
+    def graphql_handler(payload):
+        variables = payload["variables"]
+        assert variables["number"] == 7
+        cursor = variables.get("assigneesCursor")
+        nodes = [{"login": "dev"}] if cursor is None else [{"login": "alice"}]
+        info = {
+            "hasNextPage": cursor is None,
+            "endCursor": "assignees-2" if cursor is None else None,
+        }
+        return issue_graphql_payload(
+            default_issue_node(
+                number=7,
+                assignees={"nodes": nodes, "pageInfo": info},
+                labels={"nodes": [], "pageInfo": {"hasNextPage": False, "endCursor": None}},
+                closedByPullRequestsReferences={
+                    "nodes": [],
+                    "pageInfo": {"hasNextPage": False, "endCursor": None},
+                },
+            )
+        )
+
+    routes = {
+        ("GET", "/repos/acme/repo/issues/7/timeline"): [],
+        ("GET", "/repos/acme/repo/issues/7/comments"): [],
+    }
+    client, _, _ = client_with_fixtures(graphql_handler, routes)
+    snapshot = client.get_issue(7)
+    assert snapshot.assignees == ("dev", "alice")
+
+
+def test_list_assigned_open_issue_numbers_excludes_do_not_close_and_prs():
+    def transport(method, url, headers, body, timeout):
+        query = parse_qs(urlparse(url).query)
+        assert query["per_page"] == ["100"]
+        return response(
+            200,
+            [
+                {"number": 7, "labels": [{"name": LABEL_DO_NOT_CLOSE}]},
+                {"number": 8, "labels": [{"name": "bug"}]},
+                {"number": 9, "labels": [], "pull_request": {"url": "x"}},
+                {"number": 10},
+            ],
+        )
+
+    client, _ = make_client(transport)
+    assert client.list_assigned_open_issue_numbers() == [8, 10]

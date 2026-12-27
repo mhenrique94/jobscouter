@@ -83,6 +83,34 @@ class Action:
     assignee: str | None = None
 
 
+def _comment_action(origin: str, item: ItemKind, number: int, body: str) -> Action:
+    return Action(kind="comment", origin=origin, item=item, number=number, body=body)
+
+
+def _label_action(
+    kind: Literal["add_label", "remove_label"],
+    origin: str,
+    item: ItemKind,
+    number: int,
+    label: str,
+) -> Action:
+    return Action(kind=kind, origin=origin, item=item, number=number, label=label)
+
+
+def _unassign_action(origin: str, number: int, assignee: str) -> Action:
+    return Action(
+        kind="unassign",
+        origin=origin,
+        item="issue",
+        number=number,
+        assignee=assignee,
+    )
+
+
+def _close_pr_action(origin: str, number: int) -> Action:
+    return Action(kind="close_pr", origin=origin, item="pr", number=number)
+
+
 @dataclass(frozen=True)
 class LabelEvent:
     label: str
@@ -227,6 +255,7 @@ MARKER_RE = re.compile(
     r"(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) -->"
 )
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+GITHUB_LOGIN_RE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$")
 
 
 def normalize_maintainers(value: str | None) -> tuple[str, ...]:
@@ -234,9 +263,15 @@ def normalize_maintainers(value: str | None) -> tuple[str, ...]:
         return DEFAULT_MAINTAINERS
     tokens = []
     for raw in re.split(r"[,\s]+", value.strip()):
-        token = raw.lstrip("@").strip()
-        if token:
-            tokens.append(token)
+        if not raw:
+            continue
+        token = raw[1:] if raw.startswith("@") else raw
+        token = token.strip()
+        if not token:
+            continue
+        if len(token) > 39 or GITHUB_LOGIN_RE.fullmatch(token) is None:
+            raise ConfigError(f"MAINTAINERS contém login inválido: {token}")
+        tokens.append(token)
     if not tokens:
         return DEFAULT_MAINTAINERS
     seen: set[str] = set()
@@ -600,13 +635,31 @@ def _has_maintainer_comment_after(
 
 
 def _effective_label_fallback(event: LabelEvent | None, threshold: datetime) -> datetime | None:
-    if event is None:
+    if event is None or not event.actor:
         return None
     if is_bot(event.actor):
         return None
     if event.labeled_at < threshold:
         return None
     return event.labeled_at
+
+
+def _close_waiting_author_actions(
+    pr: PullRequestSnapshot,
+    origin: str,
+    now: datetime,
+    *,
+    has_label: bool,
+    comment_body: str | None,
+) -> list[Action]:
+    actions: list[Action] = []
+    if comment_body is not None:
+        actions.append(_comment_action(origin, "pr", pr.number, comment_body))
+    actions.extend(_linked_issue_release_actions(pr, now))
+    if has_label:
+        actions.append(_label_action("remove_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR))
+    actions.append(_close_pr_action(origin, pr.number))
+    return actions
 
 
 def _decide_waiting_author(
@@ -628,38 +681,15 @@ def _decide_waiting_author(
         if _author_activity_after(pr, review):
             if has_label:
                 actions.append(
-                    Action(
-                        kind="remove_label",
-                        origin=origin,
-                        item="pr",
-                        number=pr.number,
-                        label=LABEL_WAITING_AUTHOR,
-                    )
+                    _label_action("remove_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR)
                 )
             return actions
 
         closed_marker = _find_marker(pr.comments, "pr-author", cycle_key, "closed")
         if closed_marker is not None:
-            actions.extend(_linked_issue_release_actions(pr, now))
-            if has_label:
-                actions.append(
-                    Action(
-                        kind="remove_label",
-                        origin=origin,
-                        item="pr",
-                        number=pr.number,
-                        label=LABEL_WAITING_AUTHOR,
-                    )
-                )
-            actions.append(
-                Action(
-                    kind="close_pr",
-                    origin=origin,
-                    item="pr",
-                    number=pr.number,
-                )
+            return _close_waiting_author_actions(
+                pr, origin, now, has_label=has_label, comment_body=None
             )
-            return actions
 
         reminded_at = _find_marker(pr.comments, "pr-author", cycle_key, "reminded")
         if reminded_at is None:
@@ -669,91 +699,39 @@ def _decide_waiting_author(
             if _has_maintainer_comment_after(pr, maintainers, reminded_at):
                 if not has_label:
                     actions.append(
-                        Action(
-                            kind="add_label",
-                            origin=origin,
-                            item="pr",
-                            number=pr.number,
-                            label=LABEL_WAITING_AUTHOR,
-                        )
+                        _label_action("add_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR)
                     )
                 return actions
             if now >= reminded_at + timedelta(days=7):
                 marker = format_marker("pr-author", cycle_key, "closed", now)
-                actions.append(
-                    Action(
-                        kind="comment",
-                        origin=origin,
-                        item="pr",
-                        number=pr.number,
-                        body=build_author_closing(pr, marker),
-                    )
+                return _close_waiting_author_actions(
+                    pr,
+                    origin,
+                    now,
+                    has_label=has_label,
+                    comment_body=build_author_closing(pr, marker),
                 )
-                actions.extend(_linked_issue_release_actions(pr, now))
-                if has_label:
-                    actions.append(
-                        Action(
-                            kind="remove_label",
-                            origin=origin,
-                            item="pr",
-                            number=pr.number,
-                            label=LABEL_WAITING_AUTHOR,
-                        )
-                    )
-                actions.append(
-                    Action(
-                        kind="close_pr",
-                        origin=origin,
-                        item="pr",
-                        number=pr.number,
-                    )
-                )
-                return actions
             if not has_label:
                 actions.append(
-                    Action(
-                        kind="add_label",
-                        origin=origin,
-                        item="pr",
-                        number=pr.number,
-                        label=LABEL_WAITING_AUTHOR,
-                    )
+                    _label_action("add_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR)
                 )
             return actions
 
         if now >= start + timedelta(days=7):
             marker = format_marker("pr-author", cycle_key, "reminded", now)
             actions.append(
-                Action(
-                    kind="comment",
-                    origin=origin,
-                    item="pr",
-                    number=pr.number,
-                    body=build_author_reminder(pr, marker),
-                )
+                _comment_action(origin, "pr", pr.number, build_author_reminder(pr, marker))
             )
             if not has_label:
                 actions.append(
-                    Action(
-                        kind="add_label",
-                        origin=origin,
-                        item="pr",
-                        number=pr.number,
-                        label=LABEL_WAITING_AUTHOR,
-                    )
+                    _label_action("add_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR)
                 )
         return actions
 
     if review is not None and review.commit_id is None:
         if has_label:
             actions.append(
-                Action(
-                    kind="remove_label",
-                    origin=origin,
-                    item="pr",
-                    number=pr.number,
-                    label=LABEL_WAITING_AUTHOR,
-                )
+                _label_action("remove_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR)
             )
         return actions
 
@@ -774,46 +752,20 @@ def _decide_waiting_author(
         if reminded_at is None and now >= start + timedelta(days=7):
             marker = format_marker("pr-author", cycle_key, "reminded", now)
             actions.append(
-                Action(
-                    kind="comment",
-                    origin=origin,
-                    item="pr",
-                    number=pr.number,
-                    body=build_author_behind_reminder(pr, marker),
-                )
+                _comment_action(origin, "pr", pr.number, build_author_behind_reminder(pr, marker))
             )
             if not has_label:
                 actions.append(
-                    Action(
-                        kind="add_label",
-                        origin=origin,
-                        item="pr",
-                        number=pr.number,
-                        label=LABEL_WAITING_AUTHOR,
-                    )
+                    _label_action("add_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR)
                 )
         elif reminded_at is not None and not has_label:
             actions.append(
-                Action(
-                    kind="add_label",
-                    origin=origin,
-                    item="pr",
-                    number=pr.number,
-                    label=LABEL_WAITING_AUTHOR,
-                )
+                _label_action("add_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR)
             )
         return actions
 
     if has_label:
-        actions.append(
-            Action(
-                kind="remove_label",
-                origin=origin,
-                item="pr",
-                number=pr.number,
-                label=LABEL_WAITING_AUTHOR,
-            )
-        )
+        actions.append(_label_action("remove_label", origin, "pr", pr.number, LABEL_WAITING_AUTHOR))
     return actions
 
 
@@ -839,23 +791,11 @@ def _linked_issue_release_actions(pr: PullRequestSnapshot, now: datetime) -> lis
         if released_at is None:
             marker = format_marker("linked-issue-release", str(pr.number), "released", now)
             actions.append(
-                Action(
-                    kind="comment",
-                    origin=origin,
-                    item="issue",
-                    number=issue.number,
-                    body=build_linked_issue_release(pr.number, marker),
+                _comment_action(
+                    origin, "issue", issue.number, build_linked_issue_release(pr.number, marker)
                 )
             )
-        actions.append(
-            Action(
-                kind="unassign",
-                origin=origin,
-                item="issue",
-                number=issue.number,
-                assignee=pr.author,
-            )
-        )
+        actions.append(_unassign_action(origin, issue.number, pr.author))
     return actions
 
 
@@ -963,13 +903,7 @@ def _decide_waiting_maintainer(
     if not reasons:
         if has_label:
             return [
-                Action(
-                    kind="remove_label",
-                    origin=origin,
-                    item="pr",
-                    number=pr.number,
-                    label=LABEL_WAITING_MAINTAINER,
-                )
+                _label_action("remove_label", origin, "pr", pr.number, LABEL_WAITING_MAINTAINER)
             ]
         return []
 
@@ -1011,34 +945,14 @@ def _decide_waiting_maintainer(
             marker=marker,
             run_ids=tuple(run.id for run in action_required),
         )
-        actions.append(
-            Action(
-                kind="comment",
-                origin=origin,
-                item="pr",
-                number=pr.number,
-                body=body,
-            )
-        )
+        actions.append(_comment_action(origin, "pr", pr.number, body))
         if not has_label:
             actions.append(
-                Action(
-                    kind="add_label",
-                    origin=origin,
-                    item="pr",
-                    number=pr.number,
-                    label=LABEL_WAITING_MAINTAINER,
-                )
+                _label_action("add_label", origin, "pr", pr.number, LABEL_WAITING_MAINTAINER)
             )
     elif first_at is not None and not has_label:
         actions.append(
-            Action(
-                kind="add_label",
-                origin=origin,
-                item="pr",
-                number=pr.number,
-                label=LABEL_WAITING_MAINTAINER,
-            )
+            _label_action("add_label", origin, "pr", pr.number, LABEL_WAITING_MAINTAINER)
         )
     return actions
 
@@ -1166,15 +1080,7 @@ def decide_issue_actions(
         )
 
         if unassigned_at is not None:
-            actions.append(
-                Action(
-                    kind="unassign",
-                    origin=origin,
-                    item="issue",
-                    number=issue.number,
-                    assignee=assignee,
-                )
-            )
+            actions.append(_unassign_action(origin, issue.number, assignee))
             continue
 
         if warned_at is not None:
@@ -1184,23 +1090,14 @@ def decide_issue_actions(
             if now >= warned_at + timedelta(days=2):
                 marker = format_marker("waiting-assignee", assignee, "unassigned", now)
                 actions.append(
-                    Action(
-                        kind="comment",
-                        origin=origin,
-                        item="issue",
-                        number=issue.number,
-                        body=build_assignee_release(issue, assignee, marker),
+                    _comment_action(
+                        origin,
+                        "issue",
+                        issue.number,
+                        build_assignee_release(issue, assignee, marker),
                     )
                 )
-                actions.append(
-                    Action(
-                        kind="unassign",
-                        origin=origin,
-                        item="issue",
-                        number=issue.number,
-                        assignee=assignee,
-                    )
-                )
+                actions.append(_unassign_action(origin, issue.number, assignee))
                 continue
             any_active = True
             continue
@@ -1208,35 +1105,22 @@ def decide_issue_actions(
         if now >= anchor + timedelta(days=5):
             marker = format_marker("waiting-assignee", assignee, "warned", now)
             actions.append(
-                Action(
-                    kind="comment",
-                    origin=origin,
-                    item="issue",
-                    number=issue.number,
-                    body=build_assignee_warning(issue, assignee, marker),
+                _comment_action(
+                    origin,
+                    "issue",
+                    issue.number,
+                    build_assignee_warning(issue, assignee, marker),
                 )
             )
             any_active = True
 
     if any_active and not has_label:
         actions.append(
-            Action(
-                kind="add_label",
-                origin=origin,
-                item="issue",
-                number=issue.number,
-                label=LABEL_WAITING_ASSIGNEE,
-            )
+            _label_action("add_label", origin, "issue", issue.number, LABEL_WAITING_ASSIGNEE)
         )
     elif not any_active and has_label:
         actions.append(
-            Action(
-                kind="remove_label",
-                origin=origin,
-                item="issue",
-                number=issue.number,
-                label=LABEL_WAITING_ASSIGNEE,
-            )
+            _label_action("remove_label", origin, "issue", issue.number, LABEL_WAITING_ASSIGNEE)
         )
     return _order_actions(actions)
 
@@ -1259,6 +1143,15 @@ def _redact_text(text: str, token: str | None = None) -> str:
     if token:
         sanitized = sanitized.replace(token, "***")
     return re.sub(r"gh[pousr]_[A-Za-z0-9_]+", "***", sanitized)
+
+
+def _format_graphql_errors(errors: object) -> str:
+    if not isinstance(errors, list):
+        return str(errors)
+    return "; ".join(
+        str(error.get("message", error)) if isinstance(error, dict) else str(error)
+        for error in errors
+    )
 
 
 def _default_transport(
@@ -1366,6 +1259,7 @@ class GitHubClient:
         json_body: object | None = None,
         retry_transient: bool = True,
         graphql: bool = False,
+        allow_graphql_errors: bool = False,
     ):
         url = self._url(path, params)
         data = json.dumps(json_body).encode("utf-8") if json_body is not None else None
@@ -1393,13 +1287,14 @@ class GitHubClient:
                         raise GraphQLError(self._sanitize(f"Resposta GraphQL inválida em {path}."))
                     errors = payload.get("errors")
                     if errors:
-                        messages = "; ".join(
-                            str(error.get("message", error))
-                            if isinstance(error, dict)
-                            else str(error)
-                            for error in errors
-                        )
-                        raise GraphQLError(self._sanitize(f"GraphQL errors em {path}: {messages}"))
+                        messages = _format_graphql_errors(errors)
+                        if not allow_graphql_errors:
+                            raise GraphQLError(
+                                self._sanitize(f"GraphQL errors em {path}: {messages}")
+                            )
+                        return payload
+                    if allow_graphql_errors:
+                        return payload
                     return payload.get("data")
                 return payload
 
@@ -1432,23 +1327,6 @@ class GitHubClient:
 
         raise last_error or ApiError(self._sanitize(f"Falha ao chamar {method} {path}."))
 
-    def _rest(
-        self,
-        method: str,
-        path: str,
-        *,
-        params: Mapping[str, object] | None = None,
-        json_body: object | None = None,
-        retry_transient: bool = True,
-    ):
-        return self._send(
-            method,
-            path,
-            params=params,
-            json_body=json_body,
-            retry_transient=retry_transient,
-        )
-
     def _graphql(self, query: str, variables: Mapping[str, object] | None = None):
         return self._send(
             "POST",
@@ -1457,6 +1335,22 @@ class GitHubClient:
             retry_transient=True,
             graphql=True,
         )
+
+    def _graphql_partial(
+        self, query: str, variables: Mapping[str, object] | None = None
+    ) -> tuple[object, list]:
+        payload = self._send(
+            "POST",
+            "/graphql",
+            json_body={"query": query, "variables": dict(variables or {})},
+            retry_transient=True,
+            graphql=True,
+            allow_graphql_errors=True,
+        )
+        if not isinstance(payload, dict):
+            raise GraphQLError(self._sanitize("Resposta GraphQL inválida em /graphql."))
+        errors = payload.get("errors") or []
+        return payload.get("data"), errors if isinstance(errors, list) else [errors]
 
     def _paginate(
         self,
@@ -1469,7 +1363,7 @@ class GitHubClient:
             query = dict(params or {})
             query["per_page"] = 100
             query["page"] = page
-            data = self._rest("GET", path, params=query)
+            data = self._send("GET", path, params=query)
             if not isinstance(data, list):
                 raise UnexpectedPayloadError(
                     self._sanitize(f"Payload inesperado ao paginar {path}: esperado lista.")
@@ -1516,6 +1410,14 @@ class GitHubClient:
                 )
             if "pull_request" in item:
                 continue
+            labels = item.get("labels", [])
+            if not isinstance(labels, list):
+                raise UnexpectedPayloadError(
+                    "Payload inesperado em list_assigned_open_issue_numbers."
+                )
+            label_names = {label.get("name") for label in labels if isinstance(label, dict)}
+            if LABEL_DO_NOT_CLOSE in label_names:
+                continue
             number = item.get("number")
             if not isinstance(number, int):
                 raise UnexpectedPayloadError(
@@ -1528,7 +1430,7 @@ class GitHubClient:
         if action.kind == "comment":
             if action.body is None:
                 raise ValueError("Ação comment sem body.")
-            self._rest(
+            self._send(
                 "POST",
                 self.repo_path(f"/issues/{action.number}/comments"),
                 json_body={"body": action.body},
@@ -1538,7 +1440,7 @@ class GitHubClient:
         if action.kind == "add_label":
             if action.label is None:
                 raise ValueError("Ação add_label sem label.")
-            self._rest(
+            self._send(
                 "POST",
                 self.repo_path(f"/issues/{action.number}/labels"),
                 json_body={"labels": [action.label]},
@@ -1548,13 +1450,13 @@ class GitHubClient:
             if action.label is None:
                 raise ValueError("Ação remove_label sem label.")
             quoted = urllib.parse.quote(action.label, safe="")
-            self._rest(
+            self._send(
                 "DELETE",
                 self.repo_path(f"/issues/{action.number}/labels/{quoted}"),
             )
             return
         if action.kind == "close_pr":
-            self._rest(
+            self._send(
                 "PATCH",
                 self.repo_path(f"/pulls/{action.number}"),
                 json_body={"state": "closed"},
@@ -1564,19 +1466,109 @@ class GitHubClient:
             if action.assignee is None:
                 raise ValueError("Ação unassign sem assignee.")
             quoted = urllib.parse.quote(action.assignee, safe="")
-            self._rest(
+            self._send(
                 "DELETE",
                 self.repo_path(f"/issues/{action.number}/assignees/{quoted}"),
             )
             return
         raise ValueError(f"Tipo de ação desconhecido: {action.kind}")
 
+    def _merge_connection_pages(
+        self,
+        query: str,
+        base_variables: dict[str, object],
+        root_field: str,
+        path: tuple[str | int, ...],
+        cursor_variable: str,
+        root_container: dict,
+    ) -> None:
+        container = _lookup_path(root_container, path)
+        if container is None:
+            return
+        if not isinstance(container, dict):
+            raise UnexpectedPayloadError(f"Conexão inválida em {path[-1]}.")
+        next_cursor = _connection_next_cursor(container.get("pageInfo"))
+        if next_cursor is None:
+            return
+        nodes = container.get("nodes")
+        if not isinstance(nodes, list):
+            raise UnexpectedPayloadError(f"Nós inválidos ao paginar {path[-1]}.")
+        seen_cursors: set[str] = set()
+        while next_cursor is not None:
+            if next_cursor in seen_cursors:
+                raise UnexpectedPayloadError(
+                    self._sanitize(f"Cursor GraphQL repetido ao paginar {path[-1]}.")
+                )
+            seen_cursors.add(next_cursor)
+            page_data, page_errors = self._graphql_partial(
+                query, {**base_variables, cursor_variable: next_cursor}
+            )
+            if page_errors and not _graphql_errors_only_rollup(page_errors):
+                raise GraphQLError(
+                    self._sanitize(
+                        f"GraphQL errors em /graphql: {_format_graphql_errors(page_errors)}"
+                    )
+                )
+            page_root = _require_repository_node(page_data, root_field)
+            page_container = _lookup_path(page_root, path)
+            if not isinstance(page_container, dict):
+                raise UnexpectedPayloadError(f"Conexão ausente ao paginar {path[-1]}.")
+            page_nodes = page_container.get("nodes")
+            if not isinstance(page_nodes, list):
+                raise UnexpectedPayloadError(f"Nós inválidos ao paginar {path[-1]}.")
+            nodes.extend(page_nodes)
+            next_cursor = _connection_next_cursor(page_container.get("pageInfo"))
+
     def get_pull_request(self, number: int) -> PullRequestSnapshot:
-        data = self._graphql(
+        base_variables = {"owner": self.owner, "repo": self.repo, "number": number}
+        data, errors = self._graphql_partial(PR_QUERY, base_variables)
+        rollup_unreadable = False
+        if errors:
+            message = self._sanitize(
+                f"GraphQL errors em /graphql: {_format_graphql_errors(errors)}"
+            )
+            if not isinstance(data, dict) or not _graphql_errors_only_rollup(errors):
+                raise GraphQLError(message)
+            try:
+                pr_data = _require_repository_node(data, "pullRequest")
+            except UnexpectedPayloadError:
+                raise GraphQLError(message) from None
+            rollup_unreadable = True
+        else:
+            pr_data = _require_repository_node(data, "pullRequest")
+
+        self._merge_connection_pages(
             PR_QUERY,
-            {"owner": self.owner, "repo": self.repo, "number": number},
+            base_variables,
+            "pullRequest",
+            ("labels",),
+            "labelsCursor",
+            pr_data,
         )
-        pr_data = _require_repository_node(data, "pullRequest")
+        self._merge_connection_pages(
+            PR_QUERY,
+            base_variables,
+            "pullRequest",
+            ("closingIssuesReferences",),
+            "closingCursor",
+            pr_data,
+        )
+        if not rollup_unreadable:
+            self._merge_connection_pages(
+                PR_QUERY,
+                base_variables,
+                "pullRequest",
+                (
+                    "commits",
+                    "nodes",
+                    0,
+                    "commit",
+                    "statusCheckRollup",
+                    "contexts",
+                ),
+                "checksCursor",
+                pr_data,
+            )
 
         pr_number = pr_data.get("number")
         if not isinstance(pr_number, int):
@@ -1624,7 +1616,10 @@ class GitHubClient:
 
         workflow_runs = self._collect_workflow_runs(head_sha)
         required_contexts = self._required_status_check_contexts(base_ref)
-        checks_green, checks_completed_at = _evaluate_checks(pr_data, required_contexts)
+        if rollup_unreadable:
+            checks_green, checks_completed_at = None, None
+        else:
+            checks_green, checks_completed_at = _evaluate_checks(pr_data, required_contexts)
 
         linked_issues: list[LinkedIssue] = []
         for issue_number in closing_numbers:
@@ -1684,11 +1679,33 @@ class GitHubClient:
         return self._collect_issue_data(number).snapshot
 
     def _collect_issue_data(self, number: int) -> _CollectedIssue:
-        data = self._graphql(
-            ISSUE_QUERY,
-            {"owner": self.owner, "repo": self.repo, "number": number},
-        )
+        base_variables = {"owner": self.owner, "repo": self.repo, "number": number}
+        data = self._graphql(ISSUE_QUERY, base_variables)
         issue_data = _require_repository_node(data, "issue")
+        self._merge_connection_pages(
+            ISSUE_QUERY,
+            base_variables,
+            "issue",
+            ("labels",),
+            "labelsCursor",
+            issue_data,
+        )
+        self._merge_connection_pages(
+            ISSUE_QUERY,
+            base_variables,
+            "issue",
+            ("assignees",),
+            "assigneesCursor",
+            issue_data,
+        )
+        self._merge_connection_pages(
+            ISSUE_QUERY,
+            base_variables,
+            "issue",
+            ("closedByPullRequestsReferences",),
+            "closedByCursor",
+            issue_data,
+        )
 
         issue_number = issue_data.get("number")
         if not isinstance(issue_number, int):
@@ -1742,7 +1759,7 @@ class GitHubClient:
         runs: list[WorkflowRun] = []
         page = 1
         while True:
-            data = self._rest(
+            data = self._send(
                 "GET",
                 self.repo_path("/actions/runs"),
                 params={
@@ -1790,7 +1807,14 @@ class GitHubClient:
 
 
 PR_QUERY = """
-query($owner: String!, $repo: String!, $number: Int!) {
+query(
+  $owner: String!
+  $repo: String!
+  $number: Int!
+  $labelsCursor: String
+  $closingCursor: String
+  $checksCursor: String
+) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $number) {
       number
@@ -1803,18 +1827,25 @@ query($owner: String!, $repo: String!, $number: Int!) {
       body
       reviewDecision
       mergeStateStatus
-      labels(first: 100) { nodes { name } }
-      closingIssuesReferences(first: 100) { nodes { number } }
+      labels(first: 100, after: $labelsCursor) {
+        nodes { name }
+        pageInfo { hasNextPage endCursor }
+      }
+      closingIssuesReferences(first: 100, after: $closingCursor) {
+        nodes { number }
+        pageInfo { hasNextPage endCursor }
+      }
       commits(last: 1) {
         nodes {
           commit {
             statusCheckRollup {
-              contexts(first: 100) {
+              contexts(first: 100, after: $checksCursor) {
                 nodes {
                   __typename
                   ... on CheckRun { name status conclusion completedAt }
                   ... on StatusContext { context state createdAt }
                 }
+                pageInfo { hasNextPage endCursor }
               }
             }
           }
@@ -1826,16 +1857,30 @@ query($owner: String!, $repo: String!, $number: Int!) {
 """
 
 ISSUE_QUERY = """
-query($owner: String!, $repo: String!, $number: Int!) {
+query(
+  $owner: String!
+  $repo: String!
+  $number: Int!
+  $labelsCursor: String
+  $assigneesCursor: String
+  $closedByCursor: String
+) {
   repository(owner: $owner, name: $repo) {
     issue(number: $number) {
       number
       url
       state
-      labels(first: 100) { nodes { name } }
-      assignees(first: 100) { nodes { login } }
-      closedByPullRequestsReferences(first: 100) {
+      labels(first: 100, after: $labelsCursor) {
+        nodes { name }
+        pageInfo { hasNextPage endCursor }
+      }
+      assignees(first: 100, after: $assigneesCursor) {
+        nodes { login }
+        pageInfo { hasNextPage endCursor }
+      }
+      closedByPullRequestsReferences(first: 100, after: $closedByCursor) {
         nodes { number state author { login } isDraft createdAt }
+        pageInfo { hasNextPage endCursor }
       }
     }
   }
@@ -1920,6 +1965,48 @@ def _nodes_from_connection(container, field_name: str) -> list:
     return nodes
 
 
+def _lookup_path(container, path: tuple[str | int, ...]):
+    current = container
+    for part in path:
+        if isinstance(part, int):
+            if not isinstance(current, list) or part >= len(current):
+                return None
+            current = current[part]
+        else:
+            if not isinstance(current, dict):
+                return None
+            current = current.get(part)
+    return current
+
+
+def _connection_next_cursor(page_info) -> str | None:
+    if page_info is None:
+        return None
+    if not isinstance(page_info, dict):
+        raise UnexpectedPayloadError("pageInfo inválido.")
+    if not page_info.get("hasNextPage"):
+        return None
+    cursor = page_info.get("endCursor")
+    if not isinstance(cursor, str) or not cursor:
+        raise UnexpectedPayloadError("Paginação GraphQL sem endCursor.")
+    return cursor
+
+
+def _graphql_errors_only_rollup(errors: object) -> bool:
+    if not isinstance(errors, list) or not errors:
+        return False
+    for error in errors:
+        if not isinstance(error, dict):
+            return False
+        path = error.get("path")
+        if not isinstance(path, list):
+            return False
+        parts = {str(part) for part in path}
+        if not parts & {"statusCheckRollup", "contexts"}:
+            return False
+    return True
+
+
 def _extract_label_names(container: dict) -> list[str]:
     names: list[str] = []
     for node in _nodes_from_connection(container, "labels"):
@@ -1929,6 +2016,11 @@ def _extract_label_names(container: dict) -> list[str]:
         if isinstance(name, str):
             names.append(name)
     return names
+
+
+def _parse_author_association(item: dict) -> str:
+    association = item.get("author_association") or ""
+    return association if isinstance(association, str) else ""
 
 
 def _parse_review(item) -> Review:
@@ -1949,13 +2041,10 @@ def _parse_review(item) -> Review:
     body = item.get("body") or ""
     if not isinstance(body, str):
         raise UnexpectedPayloadError("Review com body inválido.")
-    association = item.get("author_association") or ""
-    if not isinstance(association, str):
-        association = ""
     return Review(
         id=review_id,
         author=author,
-        author_association=association,
+        author_association=_parse_author_association(item),
         state=state.upper(),
         submitted_at=submitted_at,
         commit_id=commit_id,
@@ -1971,12 +2060,9 @@ def _parse_comment(item) -> Comment:
     body = item.get("body") or ""
     if not isinstance(body, str):
         raise UnexpectedPayloadError("Comentário com body inválido.")
-    association = item.get("author_association") or ""
-    if not isinstance(association, str):
-        association = ""
     return Comment(
         author=author,
-        author_association=association,
+        author_association=_parse_author_association(item),
         body=body,
         created_at=created_at,
     )

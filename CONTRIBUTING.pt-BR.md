@@ -236,7 +236,7 @@ Onde mexer:
 - Python 3.11+, FastAPI, SQLModel (SQLAlchemy 2.0).
 - Linter e formatter: **Ruff**, `line-length = 100`.
 - Testes: **pytest** com **pytest-asyncio** (`asyncio_mode = auto`).
-- Imports são `jobscouter.*` (o `pythonpath` já aponta para `src`).
+- Imports da aplicação são `jobscouter.*` (o `pythonpath` aponta para `src`); scripts operacionais em `scripts/` são importados diretamente (ex.: `community_followup`), com `scripts` também no `pythonpath`.
 - Prefira mudanças pequenas e nomes explícitos.
 - Não altere comportamento não relacionado no mesmo PR.
 
