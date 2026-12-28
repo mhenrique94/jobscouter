@@ -120,6 +120,8 @@ Comandos completos em [AGENTS.pt-BR.md](./AGENTS.pt-BR.md#ferramentas-cli) e o f
 
 Contribuições de código, documentação, design, produto e testes são bem-vindas, em português ou inglês. Comece pelas [good first issues](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), leia o [CONTRIBUTING.pt-BR.md](./CONTRIBUTING.pt-BR.md), tire dúvidas nas [GitHub Discussions](https://github.com/mhenrique94/jobscouter/discussions) e siga o [Código de Conduta](./CODE_OF_CONDUCT.pt-BR.md). Para vulnerabilidades, use o [SECURITY.pt-BR.md](./SECURITY.pt-BR.md) e não abra issue pública.
 
+A [rotina automática de acompanhamento](./CONTRIBUTING.pt-BR.md#rotina-automática-de-acompanhamento) diária para PRs parados e issues atribuídas documenta prazos, resets e exceções.
+
 ## Licença
 
 Este projeto está sob a licença MIT. Veja [LICENSE](./LICENSE).
