@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 
 import httpx
@@ -176,3 +177,50 @@ async def test_does_not_retry_permanent_404() -> None:
             await scraper._get_text("https://example.com")
 
     assert attempts == 1
+
+
+@pytest.mark.asyncio
+async def test_logs_permanent_http_error_without_query_parameters(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(handler)
+    url = "https://example.com/jobs?api_key=super-secret"
+
+    async with httpx.AsyncClient(transport=transport) as client:
+        scraper = DummyScraper(client, make_settings())
+
+        with caplog.at_level(logging.WARNING):
+            with pytest.raises(httpx.HTTPStatusError):
+                await scraper._get_text(url)
+
+    assert "source=test" in caplog.text
+    assert "url=https://example.com/jobs" in caplog.text
+    assert "status=404" in caplog.text
+    assert "super-secret" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_logs_exhausted_transport_error_without_query_parameters(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("Connection failed", request=request)
+
+    transport = httpx.MockTransport(handler)
+    url = "https://example.com/jobs?api_key=super-secret"
+
+    async with httpx.AsyncClient(transport=transport) as client:
+        scraper = DummyScraper(client, make_settings(retries=0))
+
+        with caplog.at_level(logging.ERROR):
+            with pytest.raises(httpx.ConnectError):
+                await scraper._get_text(url)
+
+    assert "source=test" in caplog.text
+    assert "url=https://example.com/jobs" in caplog.text
+    assert "ConnectError" in caplog.text
+    assert "Connection failed" in caplog.text
+    assert "super-secret" not in caplog.text
