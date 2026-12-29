@@ -9,6 +9,7 @@ from sqlmodel import SQLModel
 from jobscouter.core.config import get_settings
 from jobscouter.db import models  # noqa: F401
 
+
 config = context.config
 settings = get_settings()
 config.set_main_option("sqlalchemy.url", settings.database_url)
