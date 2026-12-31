@@ -9,6 +9,7 @@ from sqlmodel import Session
 
 from jobscouter.api.routes.config import router as config_router
 from jobscouter.api.routes.control import router as control_router
+from jobscouter.api.routes.health import router as health_router
 from jobscouter.api.routes.jobs import router as jobs_router
 from jobscouter.core.config import get_settings
 from jobscouter.core.logging import configure_logging, get_logger
@@ -53,7 +54,7 @@ app.add_middleware(
 app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(control_router, prefix="/api/v1/control")
 app.include_router(config_router, prefix="/api/v1")
-
+app.include_router(health_router, prefix="/api/v1")
 
 if __name__ == "__main__":
     uvicorn.run("jobscouter.api.main:app", host="0.0.0.0", port=8000)
