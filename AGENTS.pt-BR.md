@@ -43,7 +43,7 @@ make down        # docker compose down
 ### Qualidade de Código
 
 ```bash
-make lint        # ruff check --fix + format (src, tests)
+make lint        # ruff check --fix + format (src, tests, scripts)
 make lint-check  # ruff check + format --check, sem alterar arquivos (CI)
 make test        # pytest (use ARGS='caminho' para testes específicos)
 make lint-front  # eslint (frontend)
@@ -62,6 +62,19 @@ make sh-back    # shell no backend
 make sh-front   # shell no frontend
 make sh-db      # shell no banco
 ```
+
+## Rotina automática de acompanhamento
+
+- **Workflow:** `.github/workflows/community-followup.yml`
+  - `schedule`: `0 12 * * *` (09:00 `America/Sao_Paulo`), condicionado a `vars.COMMUNITY_FOLLOWUP_ENABLED == 'true'`.
+  - `workflow_dispatch`: input booleano `dry_run`, padrão `true`, roda mesmo com a variável de rollout ausente/falsa.
+  - Permissões mínimas: `contents: read`, `issues: write`, `pull-requests: write`, `actions: read`, `checks: read`, `statuses: read`.
+  - Concorrência no grupo `community-followup` sem cancelar execuções em andamento; faz checkout do branch default com `persist-credentials: false`.
+- **Script:** `scripts/community_followup.py` (Python 3.11, apenas biblioteca padrão); testes em `tests/unit/test_community_followup.py`.
+- **CLI local:** `python scripts/community_followup.py [--dry-run]`.
+- **Ambiente/configuração:** `GITHUB_TOKEN` e `GITHUB_REPOSITORY` (obrigatórios), `MAINTAINERS` (opcional, padrão `@mhenrique94`, aceita logins separados por vírgula/espaço com ou sem `@`), `GITHUB_STEP_SUMMARY` (opcional).
+- **Labels obrigatórias:** `waiting-author`, `waiting-maintainer`, `waiting-assignee`, `do-not-close`. Crie-as antes de ativar a rotina; o script valida e sai com código diferente de zero sem mutações se faltar alguma.
+- **Regras e cadência:** documentadas em `CONTRIBUTING.pt-BR.md` → "Rotina automática de acompanhamento".
 
 ## Ferramentas CLI
 
@@ -128,8 +141,8 @@ pending → ready_for_ai | discarded → analyzed
 
 ## Pontos Importantes
 
-- **pytest**: `pythonpath = ["src"]` em `pyproject.toml` — imports são `jobscouter.*`, nunca `src.jobscouter.*`
-- **Ruff**: `line-length = 100`, alvos `src` e `tests`
+- **pytest**: `pythonpath = ["src", "scripts"]` em `pyproject.toml` — imports são `jobscouter.*` / `community_followup`, nunca `src.jobscouter.*`
+- **Ruff**: `line-length = 100`, alvos `src`, `tests` e `scripts`
 - **`APP_ENV=production`**: desabilita `/docs`, instala pacotes non-editable
 - **`make test-front`**: executa o placeholder atual do frontend; testes ainda não configurados
 - **Backend entrypoint**: `jobscouter.api.main:app`

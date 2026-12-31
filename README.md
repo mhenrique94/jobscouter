@@ -126,6 +126,8 @@ Full commands in [AGENTS.md](./AGENTS.md#cli-tools) and the status flow (`pendin
 
 Contributions to code, documentation, design, product, and tests are welcome, in English or Portuguese. Start with the [good first issues](https://github.com/mhenrique94/jobscouter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), read [CONTRIBUTING.md](./CONTRIBUTING.md), ask questions in [GitHub Discussions](https://github.com/mhenrique94/jobscouter/discussions), and follow the [Code of Conduct](./CODE_OF_CONDUCT.md). For vulnerabilities, use [SECURITY.md](./SECURITY.md) and do not open a public issue.
 
+The daily [automated follow-up routine](./CONTRIBUTING.md#automated-follow-up-routine) for stale PRs and assigned issues documents deadlines, resets, and exceptions.
+
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](./LICENSE).

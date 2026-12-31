@@ -56,14 +56,26 @@ Para relatos de conduta, use o canal privado descrito no próprio código de con
 Issue aberta não é issue reservada. Para assumir uma:
 
 1. Comente na issue dizendo que quer trabalhar nela e aguarde a atribuição. Contribuidores externos não conseguem se auto-atribuir; um mantenedor faz a atribuição.
-2. A atribuição reserva a issue por **7 dias corridos**, com uma pessoa por issue.
+2. A atribuição reserva a issue por **7 dias corridos**; quando houver múltiplos assignees, cada um é avaliado individualmente.
 3. Dentro desse prazo, abra um **draft PR** ou comente um progresso concreto (o que já foi feito e qual é o próximo passo).
-4. Sem draft PR nem progresso em 7 dias, um mantenedor remove a atribuição e a issue fica livre para outra pessoa.
+4. Sem draft PR nem progresso em 7 dias, a rotina automática (ou um mantenedor) remove a atribuição e a issue fica livre para outra pessoa.
 5. Se não puder continuar antes disso, avise na issue para liberarmos.
 
 Issues com as labels `good first issue` ou `help wanted` recebem automaticamente um comentário com o checklist ao serem atribuídas.
 
 Enquanto a issue estiver reservada, evite abrir um PR paralelo para a mesma coisa: comente antes para alinhar.
+
+## Rotina automática de acompanhamento
+
+Uma rotina de GitHub Actions roda diariamente às 09:00 (`America/Sao_Paulo`) para manter PRs e issues atribuídas em movimento. Ela só comenta e atualiza labels/assignees; nunca aprova, revisa, mergeia ou fecha issues.
+
+- **PRs aguardando o autor (`waiting-author`)**: após 7 dias sem push nem comentário humano do autor depois de uma review `CHANGES_REQUESTED` ativa, a rotina publica um lembrete bilíngue e adiciona a label. Se ainda não houver atividade do autor 7 dias após esse aviso efetivo (14 dias no fluxo normal), o PR é fechado com comentário bilíngue e `waiting-author` é removida. PR aprovado com a branch atrás da base (`BEHIND`) recebe o lembrete de 7 dias, mas nunca é fechado automaticamente. Qualquer novo push ou comentário do autor zera o ciclo e remove a label.
+- **PRs aguardando um mantenedor (`waiting-maintainer`)**: review pendente, re-review após push, pronto para merge ou workflow aguardando aprovação geram lembrete após 2 dias, segundo lembrete 3 dias depois do primeiro (5 dias no fluxo normal) e depois lembretes semanais. Os mantenedores configurados (`MAINTAINERS`) são mencionados, excluindo o autor do PR. Esses PRs nunca são fechados; quando a ação é concluída, a label é removida e os lembretes param.
+- **Issues atribuídas (`waiting-assignee`)**: após 5 dias sem progresso, o assignee recebe um aviso bilíngue e a label é adicionada. Se ainda não houver progresso 2 dias após esse aviso efetivo (7 dias no fluxo normal), o assignee é removido com comentário bilíngue; a issue permanece aberta e volta a ficar livre. Comentário humano do assignee após a atribuição ou PR aberto vinculado autorado pelo assignee zera/isenta o relógio. Múltiplos assignees são avaliados individualmente, e a label fica presente enquanto ao menos um assignee estiver em aviso ou suspensão.
+- **Issues vinculadas**: quando um PR é fechado por inatividade, issues abertas vinculadas a ele (referências de fechamento) e atribuídas ao autor do PR são liberadas com comentário bilíngue, removendo apenas a atribuição desse autor. A issue permanece aberta; issues com outro PR aberto vinculado ou `do-not-close` são ignoradas.
+- **Exceção**: itens com a label `do-not-close` são ignorados completamente, inclusive quando aparecem como issue vinculada de um PR fechado.
+- **Suspensão e bots**: comentário de mantenedor humano após o aviso efetivo suspende o fechamento/liberação automáticos naquele ciclo. Comentários, reviews e assignees de bots são ignorados.
+- **Prévia manual**: mantenedores podem rodar `workflow_dispatch` com `dry_run=true` (padrão) para ver as ações planejadas sem mutações.
 
 ## Setup de desenvolvimento
 
@@ -224,7 +236,7 @@ Onde mexer:
 - Python 3.11+, FastAPI, SQLModel (SQLAlchemy 2.0).
 - Linter e formatter: **Ruff**, `line-length = 100`.
 - Testes: **pytest** com **pytest-asyncio** (`asyncio_mode = auto`).
-- Imports são `jobscouter.*` (o `pythonpath` já aponta para `src`).
+- Imports da aplicação são `jobscouter.*` (o `pythonpath` aponta para `src`); scripts operacionais em `scripts/` são importados diretamente (ex.: `community_followup`), com `scripts` também no `pythonpath`.
 - Prefira mudanças pequenas e nomes explícitos.
 - Não altere comportamento não relacionado no mesmo PR.
 

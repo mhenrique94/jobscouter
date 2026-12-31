@@ -57,11 +57,11 @@ lint-front:
 
 lint:
 	@if [ -f .venv/bin/ruff ]; then \
-		.venv/bin/ruff check --fix src tests; \
-		.venv/bin/ruff format src tests; \
+		.venv/bin/ruff check --fix src tests scripts; \
+		.venv/bin/ruff format src tests scripts; \
 	elif [ -f venv/bin/ruff ]; then \
-		venv/bin/ruff check --fix src tests; \
-		venv/bin/ruff format src tests; \
+		venv/bin/ruff check --fix src tests scripts; \
+		venv/bin/ruff format src tests scripts; \
 	else \
 		echo "Ruff nao encontrado no ambiente virtual. Execute 'make install' primeiro."; \
 		exit 1; \
@@ -69,11 +69,11 @@ lint:
 
 lint-check:
 	@if [ -f .venv/bin/ruff ]; then \
-		.venv/bin/ruff check src tests; \
-		.venv/bin/ruff format --check src tests; \
+		.venv/bin/ruff check src tests scripts; \
+		.venv/bin/ruff format --check src tests scripts; \
 	elif [ -f venv/bin/ruff ]; then \
-		venv/bin/ruff check src tests; \
-		venv/bin/ruff format --check src tests; \
+		venv/bin/ruff check src tests scripts; \
+		venv/bin/ruff format --check src tests scripts; \
 	else \
 		echo "Ruff nao encontrado. Execute 'make install' ou instale com 'pip install -e \".[dev]\"'."; \
 		exit 1; \

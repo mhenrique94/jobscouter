@@ -56,14 +56,26 @@ To report conduct issues, use the private channel described in the Code of Condu
 An open issue is not a reserved issue. To claim one:
 
 1. Comment on the issue saying you want to work on it and wait for assignment. External contributors cannot self-assign; a maintainer will assign it to you.
-2. Assignment reserves the issue for **7 calendar days**, with one assignee per issue.
+2. Assignment reserves the issue for **7 calendar days**; when multiple assignees are present, each one is evaluated individually.
 3. Within that window, open a **draft PR** or post a concrete progress update (what has been done and what the next step is).
-4. Without a draft PR or progress update after 7 days, a maintainer will unassign the issue so others can pick it up.
+4. Without a draft PR or progress update after 7 days, the automated routine (or a maintainer) removes the assignment and the issue becomes free again.
 5. If you can no longer continue before then, leave a note on the issue so we can release it.
 
 Issues with the `good first issue` or `help wanted` labels automatically receive a checklist comment when assigned.
 
 While an issue is reserved, avoid opening a competing PR for the same task: comment first to coordinate.
+
+## Automated follow-up routine
+
+A GitHub Actions routine runs daily at 09:00 (`America/Sao_Paulo`) to keep pull requests and assigned issues moving. It only posts comments and updates labels/assignees; it never approves, reviews, merges, or closes issues.
+
+- **Pull requests waiting for the author (`waiting-author`)**: after 7 days without a push or human author comment after an active `CHANGES_REQUESTED` review, the routine posts a bilingual reminder and adds the label. If there is still no author activity 7 days after that effective reminder (14 days in the normal flow), the PR is closed with a bilingual comment and `waiting-author` is removed. An approved PR that is behind the base branch (`BEHIND`) gets the 7-day reminder but is never closed automatically. Any new push or author comment resets the cycle and removes the label.
+- **Pull requests waiting for a maintainer (`waiting-maintainer`)**: pending review, re-review after a push, merge-ready, or a workflow run awaiting approval trigger a reminder after 2 days, a second reminder 3 days after the first (5 days in the normal flow), then weekly reminders. Configured maintainers (`MAINTAINERS`) are mentioned, excluding the PR author. These PRs are never closed; when the action is completed, the label is removed and reminders stop.
+- **Assigned issues (`waiting-assignee`)**: after 5 days without progress, the assignee gets a bilingual warning and the label is added. If there is still no progress 2 days after that effective warning (7 days in the normal flow), the assignee is removed with a bilingual comment; the issue stays open and becomes free again. A human comment from the assignee after assignment or an open linked PR authored by the assignee resets/exempts the clock. Multiple assignees are evaluated individually, and the label stays while at least one assignee is warned or suspended.
+- **Linked issues**: when a PR is closed by inactivity, open issues linked to it (closing references) and assigned to the PR author are released with a bilingual comment, and only that author is unassigned. The issue stays open; issues with another open linked PR or `do-not-close` are skipped.
+- **Exception**: items labeled `do-not-close` are ignored completely, including when they appear as a linked issue of a closed PR.
+- **Suspension and bots**: a human maintainer comment after an effective reminder suspends automatic closing/release for that cycle. Bot comments, reviews, and assignees are ignored.
+- **Manual preview**: maintainers can run `workflow_dispatch` with `dry_run=true` (the default) to preview planned actions without mutations.
 
 ## Development setup
 
@@ -224,7 +236,7 @@ Where to make changes:
 - Python 3.11+, FastAPI, SQLModel (SQLAlchemy 2.0).
 - Linter and formatter: **Ruff**, `line-length = 100`.
 - Tests: **pytest** with **pytest-asyncio** (`asyncio_mode = auto`).
-- Imports use `jobscouter.*` (`pythonpath` already points to `src`).
+- Application imports use `jobscouter.*` (`pythonpath` points to `src`); operational scripts under `scripts/` are imported directly (e.g. `community_followup`), with `scripts` also on `pythonpath`.
 - Prefer small changes and explicit names.
 - Do not alter unrelated behavior in the same PR.
 

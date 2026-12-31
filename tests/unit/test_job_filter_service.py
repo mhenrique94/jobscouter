@@ -261,3 +261,112 @@ filters:
         assert result == JobStatus.ready_for_ai
         assert job.status == JobStatus.ready_for_ai
         assert job.filter_reason is None
+
+
+def _filters_file(tmp_path, *, exclude: list[str], include: list[str]):
+    filters_path = tmp_path / "filters.yaml"
+    exclude_yaml = ", ".join(f'"{item}"' for item in exclude)
+    include_yaml = ", ".join(f'"{item}"' for item in include)
+    filters_path.write_text(
+        f"""
+filters:
+  exclude_keywords: [{exclude_yaml}]
+  include_keywords: [{include_yaml}]
+""".strip(),
+        encoding="utf-8",
+    )
+    return filters_path
+
+
+@pytest.mark.asyncio
+async def test_exclude_java_does_not_match_javascript(tmp_path) -> None:
+    filters_path = _filters_file(tmp_path, exclude=["java"], include=["python"])
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        job = _build_job("Frontend", "Vaga de javascript")
+        session.add(job)
+        session.flush()
+
+        service = JobFilterService(session, filters_path=filters_path)
+        result = await service.classify_job(job)
+
+        assert result == JobStatus.pending
+        assert job.status == JobStatus.pending
+        assert job.filter_reason is None
+
+
+@pytest.mark.asyncio
+async def test_include_go_does_not_match_django(tmp_path) -> None:
+    filters_path = _filters_file(tmp_path, exclude=["php"], include=["go"])
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        job = _build_job("Backend", "Experiencia com django")
+        session.add(job)
+        session.flush()
+
+        service = JobFilterService(session, filters_path=filters_path)
+        result = await service.classify_job(job)
+
+        assert result == JobStatus.pending
+        assert job.status == JobStatus.pending
+        assert job.filter_reason is None
+
+
+@pytest.mark.asyncio
+async def test_include_python_still_matches_whole_word(tmp_path) -> None:
+    filters_path = _filters_file(tmp_path, exclude=["java"], include=["python"])
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        job = _build_job("Backend", "Atuacao com python e APIs")
+        session.add(job)
+        session.flush()
+
+        service = JobFilterService(session, filters_path=filters_path)
+        result = await service.classify_job(job)
+
+        assert result == JobStatus.ready_for_ai
+        assert job.status == JobStatus.ready_for_ai
+        assert job.filter_reason is None
+
+
+@pytest.mark.asyncio
+async def test_exclude_reason_keeps_original_keyword_case(tmp_path) -> None:
+    filters_path = _filters_file(tmp_path, exclude=["Java"], include=["python"])
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        job = _build_job("Backend", "Migracao de java para outra stack")
+        session.add(job)
+        session.flush()
+
+        service = JobFilterService(session, filters_path=filters_path)
+        result = await service.classify_job(job)
+
+        assert result == JobStatus.discarded
+        assert job.filter_reason == "Palavra excluida: Java"
+
+
+@pytest.mark.asyncio
+async def test_include_home_office_still_matches_phrase(tmp_path) -> None:
+    filters_path = _filters_file(tmp_path, exclude=["presencial"], include=["home office"])
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        job = _build_job("Backend", "Modelo home office na empresa")
+        session.add(job)
+        session.flush()
+
+        service = JobFilterService(session, filters_path=filters_path)
+        result = await service.classify_job(job)
+
+        assert result == JobStatus.ready_for_ai
+        assert job.status == JobStatus.ready_for_ai
+        assert job.filter_reason is None
