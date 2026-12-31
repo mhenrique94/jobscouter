@@ -109,7 +109,7 @@ jobscouter-analyze --limit 20
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/jobs` | Paginated listing (`page`, `size`, `status`, `min_score`) |
+| `GET` | `/api/v1/jobs` | Paginated listing (`page`, `size`, `status`, `exclude_status`, `min_score`, `max_score`, `source`). Repeat `source` to match any listed source. |
 | `POST` | `/api/v1/control/sync/ingest` | Trigger ingestion |
 | `POST` | `/api/v1/control/sync/analyze` | Trigger analysis |
 | `GET` | `/api/v1/config` | Get filter config |

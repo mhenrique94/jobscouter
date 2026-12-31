@@ -109,7 +109,7 @@ jobscouter-analyze --limit 20
 
 | Método | Path | Descrição |
 |---|---|---|
-| `GET` | `/api/v1/jobs` | Listagem com paginação (`page`, `size`, `status`, `min_score`) |
+| `GET` | `/api/v1/jobs` | Listagem com paginação (`page`, `size`, `status`, `exclude_status`, `min_score`, `max_score`, `source`). Repita `source` para filtrar por qualquer uma das fontes informadas. |
 | `POST` | `/api/v1/control/sync/ingest` | Trigger de ingestão |
 | `POST` | `/api/v1/control/sync/analyze` | Trigger de análise |
 | `GET` | `/api/v1/config` | Obter config de filtros |
